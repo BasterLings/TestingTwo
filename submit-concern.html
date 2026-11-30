@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Submit Concern | Campus Pulse</title>
+    <title>Submit Concern | SYSTIM</title>
 
     <link rel="stylesheet" href="submit-concern.css">
 
@@ -15,6 +15,11 @@
 <div class="container">
 
     <div class="form-card">
+
+        <!-- Cancel/X Button -->
+        <a href="student-dashboard.html" class="cancel-btn" title="Cancel and return to dashboard">
+            <i class="fas fa-times"></i>
+        </a>
 
         <h1>
             <i class="fas fa-paper-plane"></i>
@@ -53,6 +58,19 @@
         placeholder="Describe your concern here..."
         required></textarea>
 
+    <!-- Photo Upload (Drag & Drop) -->
+    <label>Attach Photo (Optional)</label>
+    <div class="photo-upload" id="photoUpload">
+        <input type="file" id="photoInput" accept="image/png,image/jpeg,image/heif,image/heic" style="display: none;">
+        <i class="fas fa-cloud-upload-alt"></i>
+        <p>Drag & drop a photo here or click to browse</p>
+        <small>PNG, JPG, HEIF • Max 5MB</small>
+    </div>
+    <div class="photo-preview" id="photoPreview" style="display: none;">
+        <img id="previewImage" src="" alt="Preview">
+        <button type="button" class="remove-photo" onclick="removePhoto()"><i class="fas fa-times"></i></button>
+    </div>
+
     <button type="submit">
         Submit Concern
     </button>
@@ -61,13 +79,103 @@
 
 <script>
 
-document.getElementById("concernForm").addEventListener("submit", function(e) {
+// =============================
+// PHOTO UPLOAD HANDLING
+// =============================
+
+let selectedPhoto = null;
+
+const photoUpload = document.getElementById("photoUpload");
+const photoInput = document.getElementById("photoInput");
+const photoPreview = document.getElementById("photoPreview");
+const previewImage = document.getElementById("previewImage");
+
+// Click to browse
+photoUpload.addEventListener("click", () => photoInput.click());
+
+// Drag and drop events
+photoUpload.addEventListener("dragover", (e) => {
+    e.preventDefault();
+    photoUpload.classList.add("dragover");
+});
+
+photoUpload.addEventListener("dragleave", () => {
+    photoUpload.classList.remove("dragover");
+});
+
+photoUpload.addEventListener("drop", (e) => {
+    e.preventDefault();
+    photoUpload.classList.remove("dragover");
+    const file = e.dataTransfer.files[0];
+    if (file) handlePhoto(file);
+});
+
+// File input change
+photoInput.addEventListener("change", (e) => {
+    const file = e.target.files[0];
+    if (file) handlePhoto(file);
+});
+
+function handlePhoto(file) {
+    // Validate file type
+    const validTypes = ["image/png", "image/jpeg", "image/heif", "image/heic"];
+    if (!validTypes.includes(file.type)) {
+        alert("Please select a valid image file (PNG, JPG, HEIF).");
+        return;
+    }
+
+    // Validate file size (5MB)
+    if (file.size > 5 * 1024 * 1024) {
+        alert("File size must be less than 5MB.");
+        return;
+    }
+
+    selectedPhoto = file;
+
+    // Show preview
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        previewImage.src = e.target.result;
+        photoUpload.style.display = "none";
+        photoPreview.style.display = "inline-block";
+    };
+    reader.readAsDataURL(file);
+}
+
+function removePhoto() {
+    selectedPhoto = null;
+    photoInput.value = "";
+    photoUpload.style.display = "block";
+    photoPreview.style.display = "none";
+}
+
+// Convert photo to base64 for storage
+function getPhotoBase64() {
+    return new Promise((resolve) => {
+        if (!selectedPhoto) {
+            resolve(null);
+            return;
+        }
+        const reader = new FileReader();
+        reader.onload = (e) => resolve(e.target.result);
+        reader.readAsDataURL(selectedPhoto);
+    });
+}
+
+// =============================
+// FORM SUBMISSION
+// =============================
+
+document.getElementById("concernForm").addEventListener("submit", async function(e) {
 
     e.preventDefault();
 
     let category = document.getElementById("category").value;
     let subject = document.getElementById("subject").value.trim();
     let details = document.getElementById("details").value.trim();
+
+    // Get photo as base64
+    const photoBase64 = await getPhotoBase64();
 
     let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
 
@@ -81,16 +189,33 @@ document.getElementById("concernForm").addEventListener("submit", function(e) {
             day: "numeric",
             year: "numeric"
         }),
-        status: "Pending"
+        status: "Pending",
+        photo: photoBase64  // Store photo if attached
     };
 
     concerns.unshift(newConcern);
 
     localStorage.setItem("systimConcerns", JSON.stringify(concerns));
 
+    // Create notification for submitted concern
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    const notification = {
+        id: "NOTIF" + Date.now(),
+        concernId: newConcern.id,
+        type: "submitted",
+        title: "Concern Submitted",
+        message: `Your concern "${newConcern.subject}" has been submitted successfully.`,
+        timestamp: new Date().toISOString(),
+        read: false
+    };
+    notifications.unshift(notification);
+    if (notifications.length > 50) notifications.pop();
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+
     alert("Your concern has been submitted successfully!");
 
     document.getElementById("concernForm").reset();
+    removePhoto();
 
     window.location.href = "track-status.html";
 
