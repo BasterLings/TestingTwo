@@ -228,17 +228,34 @@
 
 <div class="main-content">
 
-    <div class="page-heading">
+    <div class="topbar">
 
-        <h1>
-            <i class="fas fa-users"></i>
-            Students Management
-        </h1>
+        <div>
+            <h1>
+                <i class="fas fa-users"></i>
+                Students Management
+            </h1>
+            <p>Monitor student accounts and submitted concerns.</p>
+        </div>
 
-        <p>Monitor student accounts and submitted concerns.</p>
+        <div class="top-icons">
+            <div class="notification" id="notificationBell">
+                <i class="fas fa-bell"></i>
+                <span id="notificationCount">0</span>
+            </div>
+            <div class="notification-dropdown" id="notificationDropdown">
+                <div class="notification-header">
+                    <h3>Notifications</h3>
+                    <button class="mark-all-read" id="markAllRead">Mark all as read</button>
+                </div>
+                <div class="notification-list" id="notificationList">
+                    <div class="notification-empty">No notifications yet</div>
+                </div>
+            </div>
+            <img src="image.png" alt="Profile">
+        </div>
 
     </div>
-
 
     <!-- SUMMARY CARDS -->
 
@@ -530,6 +547,130 @@ window.addEventListener("storage", function(event) {
 // INITIAL LOAD
 
 loadStudents();
+
+// =============================
+// NOTIFICATION SYSTEM (Admin - Students Page)
+// =============================
+
+const notificationBell = document.getElementById("notificationBell");
+const notificationDropdown = document.getElementById("notificationDropdown");
+const notificationCount = document.getElementById("notificationCount");
+const notificationList = document.getElementById("notificationList");
+const markAllReadBtn = document.getElementById("markAllRead");
+
+// Toggle dropdown
+notificationBell.addEventListener("click", (e) => {
+    e.stopPropagation();
+    notificationDropdown.classList.toggle("show");
+});
+
+// Close dropdown when clicking outside
+document.addEventListener("click", (e) => {
+    if (!notificationBell.contains(e.target) && !notificationDropdown.contains(e.target)) {
+        notificationDropdown.classList.remove("show");
+    }
+});
+
+// Load notifications from localStorage
+function loadNotifications() {
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+
+    // Update notification count (unread only)
+    const unreadCount = notifications.filter(n => !n.read).length;
+    notificationCount.textContent = unreadCount;
+    notificationCount.style.display = unreadCount > 0 ? "flex" : "none";
+
+    // Render notifications
+    renderNotifications(notifications);
+}
+
+// Render notifications in dropdown
+function renderNotifications(notifications) {
+    if (notifications.length === 0) {
+        notificationList.innerHTML = '<div class="notification-empty">No notifications yet</div>';
+        return;
+    }
+
+    // Sort by date, newest first
+    notifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    notificationList.innerHTML = notifications.map(n => `
+        <div class="notification-item ${!n.read ? 'unread' : ''}" data-id="${n.id}">
+            <div class="notification-icon ${n.type}">
+                <i class="fas ${getNotificationIcon(n.type)}"></i>
+            </div>
+            <div class="notification-content">
+                <div class="notification-title">${n.title}</div>
+                <div class="notification-message">${n.message}</div>
+                <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
+            </div>
+        </div>
+    `).join("");
+
+    // Add click handlers to mark as read
+    document.querySelectorAll(".notification-item").forEach(item => {
+        item.addEventListener("click", () => {
+            markAsRead(item.dataset.id);
+        });
+    });
+}
+
+// Get icon for notification type
+function getNotificationIcon(type) {
+    switch(type) {
+        case 'submitted': return 'fa-file-circle-exclamation';
+        case 'pending': return 'fa-hourglass-half';
+        case 'review': return 'fa-spinner';
+        case 'completed': return 'fa-circle-check';
+        default: return 'fa-bell';
+    }
+}
+
+// Format notification timestamp
+function formatNotificationTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Mark notification as read
+function markAsRead(notificationId) {
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    const index = notifications.findIndex(n => n.id === notificationId);
+    if (index !== -1 && !notifications[index].read) {
+        notifications[index].read = true;
+        localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+        loadNotifications();
+    }
+}
+
+// Mark all as read
+markAllReadBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    notifications.forEach(n => n.read = true);
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+    loadNotifications();
+});
+
+// Listen for storage changes (when concern status changes from another tab)
+window.addEventListener("storage", function(event) {
+    if (event.key === "systimNotifications" || event.key === "systimConcerns") {
+        loadNotifications();
+    }
+});
+
+// Initialize notifications on load
+loadNotifications();
 
 </script>
 

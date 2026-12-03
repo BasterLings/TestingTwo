@@ -1,0 +1,732 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>History | SYSTIM</title>
+
+    <link rel="stylesheet" href="history.css">
+
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <link rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+
+<body>
+
+<div class="sidebar">
+
+    <div class="logo">
+        <img src="image.png" alt="SYSTIM Logo">
+        <h2>SYSTIM</h2>
+    </div>
+
+    <ul>
+        <li>
+            <a href="student-dashboard.html">
+                <i class="fas fa-house"></i>
+                Dashboard
+            </a>
+        </li>
+
+        <li>
+            <a href="submit-concern.html">
+                <i class="fas fa-pen-to-square"></i>
+                Submit Concern
+            </a>
+        </li>
+
+        <li>
+            <a href="track-status.html">
+                <i class="fas fa-magnifying-glass"></i>
+                Track Status
+            </a>
+        </li>
+
+        <li class="active">
+            <a href="history.html">
+                <i class="fas fa-clock-rotate-left"></i>
+                History
+            </a>
+        </li>
+
+        <li>
+            <a href="profile.html">
+                <i class="fas fa-user"></i>
+                Profile
+            </a>
+        </li>
+
+        <li>
+            <a href="index.html">
+                <i class="fas fa-right-from-bracket"></i>
+                Logout
+            </a>
+        </li>
+    </ul>
+
+</div>
+
+
+<div class="main-content">
+
+    <div class="topbar">
+
+        <div>
+            <h1>Concern History</h1>
+            <p>View all your submitted concerns and their complete history.</p>
+        </div>
+
+        <div class="top-icons">
+            <div class="notification" id="notificationBell">
+                <i class="fas fa-bell"></i>
+                <span id="notificationCount">0</span>
+            </div>
+            <div class="notification-dropdown" id="notificationDropdown">
+                <div class="notification-header">
+                    <h3>Notifications</h3>
+                    <button class="mark-all-read" id="markAllRead">Mark all as read</button>
+                </div>
+                <div class="notification-list" id="notificationList">
+                    <div class="notification-empty">No notifications yet</div>
+                </div>
+            </div>
+            <img src="image.png" alt="Profile">
+        </div>
+
+    </div>
+
+
+    <!-- SUMMARY CARDS -->
+
+<div class="cards">
+
+    <div class="card blue">
+        <i class="fas fa-file-circle-exclamation"></i>
+        <h2 id="totalCount">0</h2>
+        <p>Total Submitted</p>
+    </div>
+
+    <div class="card orange">
+        <i class="fas fa-hourglass-half"></i>
+        <h2 id="pendingCount">0</h2>
+        <p>Pending</p>
+    </div>
+
+    <div class="card purple">
+        <i class="fas fa-spinner"></i>
+        <h2 id="reviewCount">0</h2>
+        <p>In Review</p>
+    </div>
+
+    <div class="card green">
+        <i class="fas fa-circle-check"></i>
+        <h2 id="resolvedCount">0</h2>
+        <p>Resolved</p>
+    </div>
+
+</div>
+
+
+    <!-- FILTERS -->
+
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label for="statusFilter">Status</label>
+            <select id="statusFilter" onchange="filterConcerns()">
+                <option value="">All Status</option>
+                <option value="Pending">Pending</option>
+                <option value="In Review">In Review</option>
+                <option value="Resolved">Resolved</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="categoryFilter">Category</label>
+            <select id="categoryFilter" onchange="filterConcerns()">
+                <option value="">All Categories</option>
+                <option value="Facilities">Facilities</option>
+                <option value="Academic Concern">Academic Concern</option>
+                <option value="Student Services">Student Services</option>
+                <option value="Bullying Report">Bullying Report</option>
+                <option value="Safety Concern">Safety Concern</option>
+                <option value="Suggestion">Suggestion</option>
+                <option value="Others">Others</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="dateFilter">Date Range</label>
+            <select id="dateFilter" onchange="filterConcerns()">
+                <option value="">All Time</option>
+                <option value="week">This Week</option>
+                <option value="month">This Month</option>
+                <option value="year">This Year</option>
+            </select>
+        </div>
+
+        <div class="filter-group search-group">
+            <label for="searchInput">Search</label>
+            <div class="search-box">
+                <i class="fas fa-search"></i>
+                <input
+                    type="text"
+                    id="searchInput"
+                    placeholder="Search concerns..."
+                    onkeyup="filterConcerns()">
+            </div>
+        </div>
+    </div>
+
+
+    <!-- CONCERNS TABLE -->
+
+    <div class="table-container">
+
+        <h2>All Submitted Concerns</h2>
+
+        <table id="concernTable">
+
+            <thead>
+                <tr>
+                    <th>Concern ID</th>
+                    <th>Category</th>
+                    <th>Subject</th>
+                    <th>Date Submitted</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+
+<tbody id="concernList">
+
+</tbody>
+
+
+        </table>
+
+        <p id="noResults" style="display:none;">
+            No concerns found.
+        </p>
+
+    </div>
+
+</div>
+
+
+<script>
+
+
+function loadConcerns() {
+
+    let concerns = JSON.parse(
+        localStorage.getItem("systimConcerns")
+    ) || [];
+
+    let table = document.getElementById("concernList");
+
+    table.innerHTML = "";
+
+    let pending = 0;
+    let review = 0;
+    let resolved = 0;
+
+    concerns.forEach(function(concern) {
+
+        if (concern.status === "Pending") {
+            pending++;
+        } else if (concern.status === "In Review") {
+            review++;
+        } else if (concern.status === "Resolved") {
+            resolved++;
+        }
+
+        let statusClass = "";
+
+        if (concern.status === "Pending") {
+            statusClass = "pending";
+        } else if (concern.status === "In Review") {
+            statusClass = "review";
+        } else if (concern.status === "Resolved") {
+            statusClass = "resolved";
+        }
+
+        let row = document.createElement("tr");
+
+        row.dataset.status = concern.status;
+        row.dataset.category = concern.category;
+        row.dataset.date = concern.date;
+        row.dataset.subject = concern.subject.toLowerCase();
+        row.dataset.id = concern.id.toLowerCase();
+
+        let values = [
+            "#" + concern.id,
+            concern.category,
+            concern.subject,
+            concern.date,
+            concern.status
+        ];
+
+        values.forEach(function(value, index) {
+
+            let cell = document.createElement("td");
+
+            if (index === 4) {
+                let badge = document.createElement("span");
+                badge.className = "status " + statusClass;
+                badge.textContent = value;
+                cell.appendChild(badge);
+            } else {
+                cell.textContent = value;
+            }
+
+            row.appendChild(cell);
+
+        });
+
+        let actionCell = document.createElement("td");
+
+        let button = document.createElement("button");
+        button.textContent = "View";
+
+        button.addEventListener("click", function() {
+            viewDetails(concern.id);
+        });
+
+        actionCell.appendChild(button);
+        row.appendChild(actionCell);
+
+        table.appendChild(row);
+
+    });
+
+    document.getElementById("totalCount").textContent =
+        concerns.length;
+
+    document.getElementById("pendingCount").textContent =
+        pending;
+
+    document.getElementById("reviewCount").textContent =
+        review;
+
+    document.getElementById("resolvedCount").textContent =
+        resolved;
+
+    filterConcerns();
+}
+
+
+function viewDetails(id) {
+
+    let concerns = JSON.parse(
+        localStorage.getItem("systimConcerns")
+    ) || [];
+
+    let concern = concerns.find(item => item.id === id);
+
+    if (!concern) return;
+
+    // Show modal with concern details
+    showConcernModal(concern);
+
+}
+
+
+// FILTER FUNCTIONS
+
+function filterConcerns() {
+    const statusFilter = document.getElementById("statusFilter").value;
+    const categoryFilter = document.getElementById("categoryFilter").value;
+    const dateFilter = document.getElementById("dateFilter").value;
+    const searchInput = document.getElementById("searchInput").value.toLowerCase();
+
+    const rows = document.querySelectorAll("#concernList tr");
+    let found = 0;
+
+    const now = new Date();
+    const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+    const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+    const yearAgo = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+
+    rows.forEach(function(row) {
+        const rowStatus = row.dataset.status;
+        const rowCategory = row.dataset.category;
+        const rowDateStr = row.dataset.date;
+        const rowSubject = row.dataset.subject;
+        const rowId = row.dataset.id;
+
+        let show = true;
+
+        // Status filter
+        if (statusFilter && rowStatus !== statusFilter) {
+            show = false;
+        }
+
+        // Category filter
+        if (categoryFilter && rowCategory !== categoryFilter) {
+            show = false;
+        }
+
+        // Date filter
+        if (dateFilter && rowDateStr) {
+            const rowDate = parseDate(rowDateStr);
+            if (dateFilter === "week" && rowDate < weekAgo) show = false;
+            if (dateFilter === "month" && rowDate < monthAgo) show = false;
+            if (dateFilter === "year" && rowDate < yearAgo) show = false;
+        }
+
+        // Search filter
+        if (searchInput && !rowSubject.includes(searchInput) && !rowId.includes(searchInput)) {
+            show = false;
+        }
+
+        row.style.display = show ? "" : "none";
+        if (show) found++;
+    });
+
+    document.getElementById("noResults").style.display =
+        found === 0 ? "block" : "none";
+}
+
+function parseDate(dateStr) {
+    // Parse "Nov 18, 2026" format
+    const months = {
+        'Jan': 0, 'Feb': 1, 'Mar': 2, 'Apr': 3, 'May': 4, 'Jun': 5,
+        'Jul': 6, 'Aug': 7, 'Sep': 8, 'Oct': 9, 'Nov': 10, 'Dec': 11
+    };
+    const parts = dateStr.split(' ');
+    if (parts.length === 3) {
+        const month = months[parts[0]];
+        const day = parseInt(parts[1].replace(',', ''));
+        const year = parseInt(parts[2]);
+        return new Date(year, month, day);
+    }
+    return new Date(0);
+}
+
+
+// LOAD DATA
+
+loadConcerns();
+
+
+// AUTOMATICALLY REFRESH WHEN ADMIN UPDATES STATUS
+
+window.addEventListener("storage", function(event) {
+
+    if (event.key === "systimConcerns") {
+        loadConcerns();
+        checkForStatusChanges();
+        loadNotifications();
+    }
+
+});
+
+// Track previous concern statuses to detect changes
+let previousConcernStatuses = {};
+
+// Check for status changes and create notifications
+function checkForStatusChanges() {
+    const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+    const currentStatuses = {};
+
+    concerns.forEach(concern => {
+        currentStatuses[concern.id] = concern.status;
+
+        // Check if status changed
+        if (previousConcernStatuses[concern.id] && previousConcernStatuses[concern.id] !== concern.status) {
+            createStatusChangeNotification(concern, previousConcernStatuses[concern.id], concern.status);
+        }
+    });
+
+    previousConcernStatuses = currentStatuses;
+}
+
+// Create notification for status change
+function createStatusChangeNotification(concern, oldStatus, newStatus) {
+    let type, title, message;
+
+    switch(newStatus) {
+        case "Pending":
+            type = "pending";
+            title = "Concern Pending";
+            message = `Your concern "${concern.subject}" is now pending review.`;
+            break;
+        case "In Review":
+            type = "review";
+            title = "Concern In Review";
+            message = `Your concern "${concern.subject}" is currently being reviewed.`;
+            break;
+        case "Resolved":
+            type = "completed";
+            title = "Concern Resolved";
+            message = `Your concern "${concern.subject}" has been resolved.`;
+            break;
+        default:
+            return; // Don't create notification for unknown statuses
+    }
+
+    createNotification(concern.id, type, title, message);
+}
+
+// =============================
+// NOTIFICATION SYSTEM
+// =============================
+
+const notificationBell = document.getElementById("notificationBell");
+const notificationDropdown = document.getElementById("notificationDropdown");
+const notificationCount = document.getElementById("notificationCount");
+const notificationList = document.getElementById("notificationList");
+const markAllReadBtn = document.getElementById("markAllRead");
+
+// Toggle dropdown
+notificationBell.addEventListener("click", (e) => {
+    e.stopPropagation();
+    notificationDropdown.classList.toggle("show");
+});
+
+// Close dropdown when clicking outside
+document.addEventListener("click", (e) => {
+    if (!notificationBell.contains(e.target) && !notificationDropdown.contains(e.target)) {
+        notificationDropdown.classList.remove("show");
+    }
+});
+
+// Load notifications from localStorage
+function loadNotifications() {
+    const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+
+    // Update notification count (unread only)
+    const unreadCount = notifications.filter(n => !n.read).length;
+    notificationCount.textContent = unreadCount;
+    notificationCount.style.display = unreadCount > 0 ? "flex" : "none";
+
+    // Render notifications
+    renderNotifications(notifications);
+}
+
+// Render notifications in dropdown
+function renderNotifications(notifications) {
+    if (notifications.length === 0) {
+        notificationList.innerHTML = '<div class="notification-empty">No notifications yet</div>';
+        return;
+    }
+
+    // Sort by date, newest first
+    notifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    notificationList.innerHTML = notifications.map(n => `
+        <div class="notification-item ${!n.read ? 'unread' : ''}" data-id="${n.id}">
+            <div class="notification-icon ${n.type}">
+                <i class="fas ${getNotificationIcon(n.type)}"></i>
+            </div>
+            <div class="notification-content">
+                <div class="notification-title">${n.title}</div>
+                <div class="notification-message">${n.message}</div>
+                <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
+            </div>
+        </div>
+    `).join("");
+
+    // Add click handlers to mark as read
+    document.querySelectorAll(".notification-item").forEach(item => {
+        item.addEventListener("click", () => {
+            markAsRead(item.dataset.id);
+        });
+    });
+}
+
+// Get icon for notification type
+function getNotificationIcon(type) {
+    switch(type) {
+        case 'submitted': return 'fa-file-circle-exclamation';
+        case 'pending': return 'fa-hourglass-half';
+        case 'review': return 'fa-spinner';
+        case 'completed': return 'fa-circle-check';
+        default: return 'fa-bell';
+    }
+}
+
+// Format notification timestamp
+function formatNotificationTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Mark notification as read
+function markAsRead(notificationId) {
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    const index = notifications.findIndex(n => n.id === notificationId);
+    if (index !== -1 && !notifications[index].read) {
+        notifications[index].read = true;
+        localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+        loadNotifications();
+    }
+}
+
+// Mark all as read
+markAllReadBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    notifications.forEach(n => n.read = true);
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+    loadNotifications();
+});
+
+// Create notification when concern is submitted or status changes
+function createNotification(concernId, type, title, message) {
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+
+    const notification = {
+        id: "NOTIF" + Date.now(),
+        concernId: concernId,
+        type: type,
+        title: title,
+        message: message,
+        timestamp: new Date().toISOString(),
+        read: false
+    };
+
+    notifications.unshift(notification);
+    // Keep only last 50 notifications
+    if (notifications.length > 50) notifications.pop();
+
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+    loadNotifications();
+}
+
+// Initialize previous concern statuses on load
+const initialConcerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+initialConcerns.forEach(concern => {
+    previousConcernStatuses[concern.id] = concern.status;
+});
+
+// Initialize notifications on load
+loadNotifications();
+
+// =============================
+// CONCERN DETAILS MODAL
+// =============================
+
+// Modal element references (initialized in showConcernModal)
+let concernModal = null;
+let modalClose = null;
+let modalBody = null;
+
+// Show concern details in modal
+function showConcernModal(concern) {
+    // Initialize modal elements here (after DOM is ready)
+    concernModal = document.getElementById("concernModal");
+    modalClose = document.getElementById("modalClose");
+    modalBody = document.getElementById("modalBody");
+    let photoHtml = "";
+    if (concern.photo) {
+        photoHtml = `
+            <div class="modal-photo-section">
+                <h3><i class="fas fa-image"></i> Attached Photo</h3>
+                <img src="${concern.photo}" alt="Concern Photo" class="modal-photo">
+            </div>
+        `;
+    }
+
+    // Status badge class
+    let statusClass = "";
+    if (concern.status === "Pending") statusClass = "pending";
+    else if (concern.status === "In Review") statusClass = "review";
+    else if (concern.status === "Resolved") statusClass = "resolved";
+
+    modalBody.innerHTML = `
+        <div class="modal-detail">
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Concern ID</span>
+                <span class="modal-detail-value">#${concern.id}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Category</span>
+                <span class="modal-detail-value">${concern.category}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Subject</span>
+                <span class="modal-detail-value">${concern.subject}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Status</span>
+                <span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Date Submitted</span>
+                <span class="modal-detail-value">${concern.date}</span>
+            </div>
+            <div class="modal-detail-row full-width">
+                <span class="modal-detail-label">Details</span>
+                <div class="modal-detail-value modal-details-text">${concern.details}</div>
+            </div>
+            ${photoHtml}
+        </div>
+    `;
+
+    concernModal.classList.add("show");
+    document.body.style.overflow = "hidden";
+}
+
+// Close modal
+function closeModal() {
+    if (concernModal) {
+        concernModal.classList.remove("show");
+        document.body.style.overflow = "";
+    }
+}
+
+// Close modal when clicking overlay
+document.addEventListener("click", (e) => {
+    if (concernModal && e.target === concernModal) {
+        closeModal();
+    }
+});
+
+// Close modal with close button
+document.addEventListener("click", (e) => {
+    if (modalClose && e.target === modalClose) {
+        closeModal();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && concernModal && concernModal.classList.contains("show")) {
+        closeModal();
+    }
+});
+
+
+</script>
+
+<!-- CONCERN DETAILS MODAL -->
+<div class="modal-overlay" id="concernModal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h2>Concern Details</h2>
+            <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- Content will be populated dynamically -->
+        </div>
+    </div>
+</div>
+
+</body>
+</html>

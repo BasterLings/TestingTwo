@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-    <title>Track Status | SySTIm</title>
+    <title>Track Status | SYSTIM</title>
 
     <link rel="stylesheet" href="track-status.css">
 
@@ -19,8 +19,8 @@
 <div class="sidebar">
 
     <div class="logo">
-        <img src="image.png" alt="Logo">
-        <h2>SySTIm</h2>
+        <img src="image.png" alt="SYSTIM Logo">
+        <h2>SYSTIM</h2>
     </div>
 
     <ul>
@@ -79,8 +79,20 @@
             <p>Monitor the progress of your submitted concerns.</p>
         </div>
 
-        <div class="profile">
-            <i class="fas fa-bell"></i>
+        <div class="top-icons">
+            <div class="notification" id="notificationBell">
+                <i class="fas fa-bell"></i>
+                <span id="notificationCount">0</span>
+            </div>
+            <div class="notification-dropdown" id="notificationDropdown">
+                <div class="notification-header">
+                    <h3>Notifications</h3>
+                    <button class="mark-all-read" id="markAllRead">Mark all as read</button>
+                </div>
+                <div class="notification-list" id="notificationList">
+                    <div class="notification-empty">No notifications yet</div>
+                </div>
+            </div>
             <img src="image.png" alt="Profile">
         </div>
 
@@ -89,11 +101,10 @@
 
     <!-- SUMMARY CARDS -->
 
-    
 <div class="cards">
 
     <div class="card blue">
-        <i class="fas fa-file-alt"></i>
+        <i class="fas fa-file-circle-exclamation"></i>
         <h2 id="totalCount">0</h2>
         <p>Total Submitted</p>
     </div>
@@ -313,15 +324,8 @@ function viewDetails(id) {
 
     if (!concern) return;
 
-    alert(
-        "CONCERN DETAILS\n\n" +
-        "ID: " + concern.id + "\n" +
-        "Category: " + concern.category + "\n" +
-        "Subject: " + concern.subject + "\n" +
-        "Details: " + concern.details + "\n" +
-        "Date: " + concern.date + "\n" +
-        "Status: " + concern.status
-    );
+    // Show modal with concern details
+    showConcernModal(concern);
 
 }
 
@@ -363,17 +367,6 @@ loadConcerns();
 
 
 
-function viewDetails(id) {
-
-    const details = {
-        SY001: "Broken Classroom Fan\nStatus: Pending\nYour concern has been received and is waiting for review.",
-        SY002: "WiFi Connectivity Issue\nStatus: In Review\nYour concern is currently being reviewed.",
-        SY003: "Library Aircon Problem\nStatus: Resolved\nYour concern has been marked as resolved."
-    };
-
-    alert(details[id] || "Concern details not found.");
-
-}
 
 // AUTOMATICALLY REFRESH WHEN ADMIN UPDATES STATUS
 
@@ -381,12 +374,314 @@ window.addEventListener("storage", function(event) {
 
     if (event.key === "systimConcerns") {
         loadConcerns();
+        checkForStatusChanges();
+        loadNotifications();
     }
 
 });
 
+// Track previous concern statuses to detect changes
+let previousConcernStatuses = {};
+
+// Check for status changes and create notifications
+function checkForStatusChanges() {
+    const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+    const currentStatuses = {};
+
+    concerns.forEach(concern => {
+        currentStatuses[concern.id] = concern.status;
+
+        // Check if status changed
+        if (previousConcernStatuses[concern.id] && previousConcernStatuses[concern.id] !== concern.status) {
+            createStatusChangeNotification(concern, previousConcernStatuses[concern.id], concern.status);
+        }
+    });
+
+    previousConcernStatuses = currentStatuses;
+}
+
+// Create notification for status change
+function createStatusChangeNotification(concern, oldStatus, newStatus) {
+    let type, title, message;
+
+    switch(newStatus) {
+        case "Pending":
+            type = "pending";
+            title = "Concern Pending";
+            message = `Your concern "${concern.subject}" is now pending review.`;
+            break;
+        case "In Review":
+            type = "review";
+            title = "Concern In Review";
+            message = `Your concern "${concern.subject}" is currently being reviewed.`;
+            break;
+        case "Resolved":
+            type = "completed";
+            title = "Concern Resolved";
+            message = `Your concern "${concern.subject}" has been resolved.`;
+            break;
+        default:
+            return; // Don't create notification for unknown statuses
+    }
+
+    createNotification(concern.id, type, title, message);
+}
+
+// =============================
+// NOTIFICATION SYSTEM
+// =============================
+
+const notificationBell = document.getElementById("notificationBell");
+const notificationDropdown = document.getElementById("notificationDropdown");
+const notificationCount = document.getElementById("notificationCount");
+const notificationList = document.getElementById("notificationList");
+const markAllReadBtn = document.getElementById("markAllRead");
+
+// Toggle dropdown
+notificationBell.addEventListener("click", (e) => {
+    e.stopPropagation();
+    notificationDropdown.classList.toggle("show");
+});
+
+// Close dropdown when clicking outside
+document.addEventListener("click", (e) => {
+    if (!notificationBell.contains(e.target) && !notificationDropdown.contains(e.target)) {
+        notificationDropdown.classList.remove("show");
+    }
+});
+
+// Load notifications from localStorage
+function loadNotifications() {
+    const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+
+    // Update notification count (unread only)
+    const unreadCount = notifications.filter(n => !n.read).length;
+    notificationCount.textContent = unreadCount;
+    notificationCount.style.display = unreadCount > 0 ? "flex" : "none";
+
+    // Render notifications
+    renderNotifications(notifications);
+}
+
+// Render notifications in dropdown
+function renderNotifications(notifications) {
+    if (notifications.length === 0) {
+        notificationList.innerHTML = '<div class="notification-empty">No notifications yet</div>';
+        return;
+    }
+
+    // Sort by date, newest first
+    notifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+    notificationList.innerHTML = notifications.map(n => `
+        <div class="notification-item ${!n.read ? 'unread' : ''}" data-id="${n.id}">
+            <div class="notification-icon ${n.type}">
+                <i class="fas ${getNotificationIcon(n.type)}"></i>
+            </div>
+            <div class="notification-content">
+                <div class="notification-title">${n.title}</div>
+                <div class="notification-message">${n.message}</div>
+                <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
+            </div>
+        </div>
+    `).join("");
+
+    // Add click handlers to mark as read
+    document.querySelectorAll(".notification-item").forEach(item => {
+        item.addEventListener("click", () => {
+            markAsRead(item.dataset.id);
+        });
+    });
+}
+
+// Get icon for notification type
+function getNotificationIcon(type) {
+    switch(type) {
+        case 'submitted': return 'fa-file-circle-exclamation';
+        case 'pending': return 'fa-hourglass-half';
+        case 'review': return 'fa-spinner';
+        case 'completed': return 'fa-circle-check';
+        default: return 'fa-bell';
+    }
+}
+
+// Format notification timestamp
+function formatNotificationTime(timestamp) {
+    const date = new Date(timestamp);
+    const now = new Date();
+    const diffMs = now - date;
+    const diffMins = Math.floor(diffMs / 60000);
+    const diffHours = Math.floor(diffMs / 3600000);
+    const diffDays = Math.floor(diffMs / 86400000);
+
+    if (diffMins < 1) return "Just now";
+    if (diffMins < 60) return `${diffMins}m ago`;
+    if (diffHours < 24) return `${diffHours}h ago`;
+    if (diffDays < 7) return `${diffDays}d ago`;
+    return date.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+}
+
+// Mark notification as read
+function markAsRead(notificationId) {
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    const index = notifications.findIndex(n => n.id === notificationId);
+    if (index !== -1 && !notifications[index].read) {
+        notifications[index].read = true;
+        localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+        loadNotifications();
+    }
+}
+
+// Mark all as read
+markAllReadBtn.addEventListener("click", (e) => {
+    e.stopPropagation();
+    let notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+    notifications.forEach(n => n.read = true);
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+    loadNotifications();
+});
+
+// Create notification when concern is submitted or status changes
+function createNotification(concernId, type, title, message) {
+    const notifications = JSON.parse(localStorage.getItem("systimNotifications")) || [];
+
+    const notification = {
+        id: "NOTIF" + Date.now(),
+        concernId: concernId,
+        type: type,
+        title: title,
+        message: message,
+        timestamp: new Date().toISOString(),
+        read: false
+    };
+
+    notifications.unshift(notification);
+    // Keep only last 50 notifications
+    if (notifications.length > 50) notifications.pop();
+
+    localStorage.setItem("systimNotifications", JSON.stringify(notifications));
+    loadNotifications();
+}
+
+// Initialize previous concern statuses on load
+const initialConcerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+initialConcerns.forEach(concern => {
+    previousConcernStatuses[concern.id] = concern.status;
+});
+
+// Initialize notifications on load
+loadNotifications();
+
+// =============================
+// CONCERN DETAILS MODAL
+// =============================
+
+// Modal element references (initialized in showConcernModal)
+let concernModal = null;
+let modalClose = null;
+let modalBody = null;
+
+// Show concern details in modal
+function showConcernModal(concern) {
+    // Initialize modal elements here (after DOM is ready)
+    concernModal = document.getElementById("concernModal");
+    modalClose = document.getElementById("modalClose");
+    modalBody = document.getElementById("modalBody");
+    let photoHtml = "";
+    if (concern.photo) {
+        photoHtml = `
+            <div class="modal-photo-section">
+                <h3><i class="fas fa-image"></i> Attached Photo</h3>
+                <img src="${concern.photo}" alt="Concern Photo" class="modal-photo">
+            </div>
+        `;
+    }
+
+    // Status badge class
+    let statusClass = "";
+    if (concern.status === "Pending") statusClass = "pending";
+    else if (concern.status === "In Review") statusClass = "review";
+    else if (concern.status === "Resolved") statusClass = "resolved";
+
+    modalBody.innerHTML = `
+        <div class="modal-detail">
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Concern ID</span>
+                <span class="modal-detail-value">#${concern.id}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Category</span>
+                <span class="modal-detail-value">${concern.category}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Subject</span>
+                <span class="modal-detail-value">${concern.subject}</span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Status</span>
+                <span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span>
+            </div>
+            <div class="modal-detail-row">
+                <span class="modal-detail-label">Date Submitted</span>
+                <span class="modal-detail-value">${concern.date}</span>
+            </div>
+            <div class="modal-detail-row full-width">
+                <span class="modal-detail-label">Details</span>
+                <div class="modal-detail-value modal-details-text">${concern.details}</div>
+            </div>
+            ${photoHtml}
+        </div>
+    `;
+
+    concernModal.classList.add("show");
+    document.body.style.overflow = "hidden";
+}
+
+// Close modal
+function closeModal() {
+    if (concernModal) {
+        concernModal.classList.remove("show");
+        document.body.style.overflow = "";
+    }
+}
+
+// Close modal when clicking overlay
+document.addEventListener("click", (e) => {
+    if (concernModal && e.target === concernModal) {
+        closeModal();
+    }
+});
+
+// Close modal with close button
+document.addEventListener("click", (e) => {
+    if (modalClose && e.target === modalClose) {
+        closeModal();
+    }
+});
+
+// Close modal with Escape key
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && concernModal && concernModal.classList.contains("show")) {
+        closeModal();
+    }
+});
+
 
 </script>
+
+<!-- CONCERN DETAILS MODAL -->
+<div class="modal-overlay" id="concernModal">
+    <div class="modal-container">
+        <div class="modal-header">
+            <h2>Concern Details</h2>
+            <button class="modal-close" id="modalClose">&times;</button>
+        </div>
+        <div class="modal-body" id="modalBody">
+            <!-- Content will be populated dynamically -->
+        </div>
+    </div>
+</div>
 
 </body>
 </html>
