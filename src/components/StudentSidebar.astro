@@ -9,41 +9,39 @@
     </div>
 
     <ul>
-        <li>
+        <li class="nav-item" data-page="student-dashboard">
             <a href="/student-dashboard">
                 <i class="fas fa-house"></i>
                 Dashboard
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="submit-concern">
             <a href="/submit-concern">
                 <i class="fas fa-pen-to-square"></i>
                 Submit Concern
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="track-status">
             <a href="/track-status">
                 <i class="fas fa-magnifying-glass"></i>
                 Track Status
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="history">
             <a href="/history">
                 <i class="fas fa-clock-rotate-left"></i>
                 History
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="profile">
             <a href="/profile">
                 <i class="fas fa-user"></i>
                 Profile
             </a>
         </li>
-        <li>
-            <a href="/">
-                <i class="fas fa-right-from-bracket"></i>
-                Logout
-            </a>
+        <li class="nav-item logout-btn" onclick="logout()">
+            <i class="fas fa-right-from-bracket"></i>
+            Logout
         </li>
     </ul>
 </div>
@@ -135,3 +133,36 @@
         }
     }
 </style>
+
+<script is:inline>
+    // Set active nav item based on current page
+    const currentPath = window.location.pathname;
+    const navItems = document.querySelectorAll('.nav-item[data-page]');
+
+    navItems.forEach(item => {
+        const page = item.dataset.page;
+        let isActive = false;
+
+        if (page === 'student-dashboard' && (currentPath === '/student-dashboard/' || currentPath === '/student-dashboard')) {
+            isActive = true;
+        } else if (page === 'submit-concern' && (currentPath === '/submit-concern/' || currentPath === '/submit-concern')) {
+            isActive = true;
+        } else if (page === 'track-status' && (currentPath === '/track-status/' || currentPath === '/track-status')) {
+            isActive = true;
+        } else if (page === 'history' && (currentPath === '/history/' || currentPath === '/history')) {
+            isActive = true;
+        } else if (page === 'profile' && (currentPath === '/profile/' || currentPath === '/profile')) {
+            isActive = true;
+        }
+
+        if (isActive) {
+            item.classList.add('active');
+        }
+    });
+
+    // Logout function
+    function logout() {
+        localStorage.removeItem('systimCurrentStudent');
+        window.location.href = '/student-login';
+    }
+</script>

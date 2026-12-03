@@ -10,43 +10,43 @@
     </div>
 
     <ul>
-        <li>
+        <li class="nav-item" data-page="admin-dashboard">
             <a href="/admin-dashboard">
                 <i class="fas fa-chart-pie"></i>
                 Dashboard
             </a>
         </li>
-        <li>
-            <a href="/admin-dashboard">
+        <li class="nav-item" data-page="manage-concerns">
+            <a href="/manage-concerns">
                 <i class="fas fa-folder-open"></i>
                 Manage Concerns
             </a>
         </li>
-        <li class="active">
+        <li class="nav-item" data-page="students">
             <a href="/students">
                 <i class="fas fa-users"></i>
                 Students
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="analytics">
             <a href="#">
                 <i class="fas fa-chart-line"></i>
                 Analytics
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="notifications">
             <a href="#">
                 <i class="fas fa-bell"></i>
                 Notifications
             </a>
         </li>
-        <li>
+        <li class="nav-item" data-page="settings">
             <a href="#">
                 <i class="fas fa-gear"></i>
                 Settings
             </a>
         </li>
-        <li onclick="logout()">
+        <li class="nav-item logout-btn" onclick="logout()">
             <i class="fas fa-right-from-bracket"></i>
             Logout
         </li>
@@ -153,3 +153,38 @@
         }
     }
 </style>
+
+<script is:inline>
+    // Set active nav item based on current page
+    const currentPath = window.location.pathname;
+    const navItems = document.querySelectorAll('.nav-item[data-page]');
+
+    navItems.forEach(item => {
+        const page = item.dataset.page;
+        let isActive = false;
+
+        if (page === 'admin-dashboard' && (currentPath === '/admin-dashboard/' || currentPath === '/admin-dashboard')) {
+            isActive = true;
+        } else if (page === 'manage-concerns' && (currentPath === '/manage-concerns/' || currentPath === '/manage-concerns')) {
+            isActive = true;
+        } else if (page === 'students' && (currentPath === '/students/' || currentPath === '/students')) {
+            isActive = true;
+        } else if (page === 'analytics' && currentPath.startsWith('/analytics')) {
+            isActive = true;
+        } else if (page === 'notifications' && currentPath.startsWith('/notifications')) {
+            isActive = true;
+        } else if (page === 'settings' && currentPath.startsWith('/settings')) {
+            isActive = true;
+        }
+
+        if (isActive) {
+            item.classList.add('active');
+        }
+    });
+
+    // Logout function
+    function logout() {
+        localStorage.removeItem('systimAdmin');
+        window.location.href = '/admin-login';
+    }
+</script>

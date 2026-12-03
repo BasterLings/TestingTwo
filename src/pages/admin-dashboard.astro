@@ -11,7 +11,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         <div class="topbar">
             <div>
                 <h1>Admin Dashboard</h1>
-                <p>System Overview & Concern Management</p>
+                <p>System Overview &amp; Concern Summary</p>
             </div>
             <div class="top-icons">
                 <NotificationBell />
@@ -70,7 +70,6 @@ import NotificationBell from '../components/NotificationBell.astro';
                         <th>Category</th>
                         <th>Date Submitted</th>
                         <th>Status</th>
-                        <th>Action</th>
                     </tr>
                 </thead>
                 <tbody id="concernList"></tbody>
@@ -116,20 +115,6 @@ import NotificationBell from '../components/NotificationBell.astro';
                     row.appendChild(cell);
                 });
 
-                let actionCell = document.createElement("td");
-                let select = document.createElement("select");
-                select.className = "status-select";
-                select.innerHTML = `
-                    <option value="Pending" ${concern.status === "Pending" ? "selected" : ""}>Pending</option>
-                    <option value="In Review" ${concern.status === "In Review" ? "selected" : ""}>In Review</option>
-                    <option value="Resolved" ${concern.status === "Resolved" ? "selected" : ""}>Resolved</option>
-                `;
-                select.addEventListener("change", function() {
-                    updateConcernStatus(concern.id, this.value);
-                });
-                actionCell.appendChild(select);
-                row.appendChild(actionCell);
-
                 table.appendChild(row);
             });
 
@@ -140,81 +125,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             document.getElementById("studentCount").textContent = students.length;
             const notifications = JSON.parse(localStorage.getItem("systimAdminNotifications")) || [];
             document.getElementById("notifCount").textContent = notifications.filter(n => !n.read).length;
-        }
-
-        function updateConcernStatus(concernId, newStatus) {
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            let concern = concerns.find(item => item.id === concernId);
-            if (!concern) return;
-
-            const oldStatus = concern.status;
-            concern.status = newStatus;
-            concern.updatedAt = new Date().toISOString();
-            localStorage.setItem("systimConcerns", JSON.stringify(concerns));
-
-            // Create notification for student
-            if (oldStatus !== newStatus) {
-                createStatusChangeNotification(concern, oldStatus, newStatus);
-            }
-
-            loadConcerns();
-            alert("Status updated successfully!");
-        }
-
-        function createStatusChangeNotification(concern, oldStatus, newStatus) {
-            let type, title, message;
-            switch(newStatus) {
-                case "Pending":
-                    type = "pending"; title = "Concern Pending";
-                    message = `Your concern "${concern.subject}" is now pending review.`;
-                    break;
-                case "In Review":
-                    type = "review"; title = "Concern In Review";
-                    message = `Your concern "${concern.subject}" is currently being reviewed.`;
-                    break;
-                case "Resolved":
-                    type = "completed"; title = "Concern Resolved";
-                    message = `Your concern "${concern.subject}" has been resolved.`;
-                    break;
-                default: return;
-            }
-            createStudentNotification(concern.id, type, title, message);
-        }
-
-        // Create notification for STUDENT (when admin updates status)
-        function createStudentNotification(concernId, type, title, message) {
-            const notifications = JSON.parse(localStorage.getItem("systimStudentNotifications")) || [];
-            const notification = {
-                id: "NOTIF" + Date.now(),
-                concernId: concernId,
-                type: type,
-                title: title,
-                message: message,
-                timestamp: new Date().toISOString(),
-                read: false
-            };
-            notifications.unshift(notification);
-            if (notifications.length > 50) notifications.pop();
-            localStorage.setItem("systimStudentNotifications", JSON.stringify(notifications));
-            window.dispatchEvent(new StorageEvent('storage', { key: 'systimStudentNotifications' }));
-        }
-
-        // Create notification for ADMIN (when new concern submitted, etc.)
-        function createAdminNotification(concernId, type, title, message) {
-            const notifications = JSON.parse(localStorage.getItem("systimAdminNotifications")) || [];
-            const notification = {
-                id: "NOTIF" + Date.now(),
-                concernId: concernId,
-                type: type,
-                title: title,
-                message: message,
-                timestamp: new Date().toISOString(),
-                read: false
-            };
-            notifications.unshift(notification);
-            if (notifications.length > 50) notifications.pop();
-            localStorage.setItem("systimAdminNotifications", JSON.stringify(notifications));
-            window.dispatchEvent(new StorageEvent('storage', { key: 'systimAdminNotifications' }));
         }
 
         // Search functionality
@@ -304,8 +214,6 @@ import NotificationBell from '../components/NotificationBell.astro';
         .status.pending { background: #ff9800; color: white; }
         .status.review { background: #2196f3; color: white; }
         .status.resolved { background: #4caf50; color: white; }
-        .status-select { padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 13px; background: white; cursor: pointer; }
-        .status-select:focus { outline: none; border-color: #0057D9; box-shadow: 0 0 0 3px rgba(0,87,217,0.15); }
 
         @media(max-width: 1200px) {
             .cards { grid-template-columns: repeat(3, 1fr); }

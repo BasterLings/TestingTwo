@@ -2,21 +2,54 @@
 .sidebar{width:260px;background:linear-gradient(180deg,#0057d9,#003fa5);color:#fff;min-height:100vh;position:fixed;left:0;top:0;display:flex;flex-direction:column}.logo{display:flex;flex-direction:column;align-items:flex-start;gap:8px;padding:25px 20px;border-bottom:1px solid rgba(255,255,255,.1)}.logo img{width:40px;height:40px}.logo h2{font-size:20px;font-weight:700}.logo p{font-size:12px;opacity:.8}.sidebar ul{list-style:none;padding:20px;flex:1}.sidebar li{margin-bottom:8px}.sidebar a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:10px;color:#ffffffd9;text-decoration:none;font-size:14px;font-weight:500;transition:all .2s}.sidebar a:hover,.sidebar li.active a{background:#ffffff26;color:#fff;border-left:3px solid #FFD700}.sidebar li:last-child{cursor:pointer}.sidebar li:last-child:hover{background:#ffffff26}.sidebar i{width:20px;text-align:center;font-size:16px}.main-content{margin-left:260px;min-height:100vh}@media (max-width: 900px){.sidebar{transform:translate(-100%);transition:transform .3s;z-index:100}.sidebar.open{transform:translate(0)}.main-content{margin-left:0}}
 .notification-wrapper{position:relative}.notification-bell{position:relative;cursor:pointer;padding:10px;border-radius:10px;transition:background .2s}.notification-bell:hover{background:#f1f5fb}.notification-bell i{font-size:18px;color:#0057d9}.notification-bell #notificationCount{position:absolute;top:2px;right:2px;background:#ef4444;color:#fff;font-size:10px;font-weight:600;min-width:16px;height:16px;border-radius:8px;display:flex;align-items:center;justify-content:center;padding:0 4px}.notification-dropdown{position:fixed;top:80px;right:24px;width:360px;background:#fff;border-radius:16px;box-shadow:0 20px 60px #00000026;border:1px solid #e2e8f0;overflow:hidden;display:none;z-index:10000;animation:dropdownFade .2s ease}.notification-dropdown.show{display:block}@keyframes dropdownFade{0%{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}.notification-header{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;border-bottom:1px solid #e2e8f0;background:#fafbfc}.notification-header h3{font-size:16px;font-weight:600;color:#0f172a}.mark-all-read{background:none;border:none;color:#0057d9;font-size:12px;font-weight:500;cursor:pointer;padding:6px 12px;border-radius:8px;font-family:Poppins,sans-serif;transition:background .2s}.mark-all-read:hover{background:#eff6ff}.notification-list{max-height:400px;overflow-y:auto}.notification-empty{padding:40px 20px;text-align:center;color:#64748b;font-size:14px}.notification-item{display:flex;gap:12px;padding:16px 20px;border-bottom:1px solid #f1f5fb;cursor:pointer;transition:background .15s}.notification-item:last-child{border-bottom:none}.notification-item:hover{background:#f8fafc}.notification-item.unread{background:#fefefe}.notification-icon{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}.notification-icon.submitted{background:#dbeafe;color:#2563eb}.notification-icon.pending{background:#fef3c7;color:#f59e0b}.notification-icon.review{background:#ede9fe;color:#7c3aed}.notification-icon.completed{background:#dcfce7;color:#16a34a}.notification-icon.new_concern{background:#dbeafe;color:#0057d9}.notification-icon.concern_updated{background:#fef3c7;color:#f59e0b}.notification-icon i{font-size:15px}.notification-content{flex:1;min-width:0}.notification-title{font-weight:600;font-size:14px;color:#0f172a;margin-bottom:4px}.notification-message{font-size:12px;color:#64748b;margin-bottom:4px;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.notification-time{font-size:11px;color:#94a3b8}@media (max-width: 600px){.notification-dropdown{right:12px;left:12px;width:auto;top:70px}}
 </style>
-<link rel="stylesheet" href="/assets/students.DgS58qSz.css"></head> <body>  <div class="sidebar"> <div class="logo"> <img src="/image.png" alt="Logo"> <h2>SYSTIM</h2> <p>Administrator Panel</p> </div> <ul> <li> <a href="/admin-dashboard"> <i class="fas fa-chart-pie"></i>
+<link rel="stylesheet" href="/assets/students.DgS58qSz.css"></head> <body>  <div class="sidebar"> <div class="logo"> <img src="/image.png" alt="Logo"> <h2>SYSTIM</h2> <p>Administrator Panel</p> </div> <ul> <li class="nav-item" data-page="admin-dashboard"> <a href="/admin-dashboard"> <i class="fas fa-chart-pie"></i>
 Dashboard
-</a> </li> <li> <a href="/admin-dashboard"> <i class="fas fa-folder-open"></i>
+</a> </li> <li class="nav-item" data-page="manage-concerns"> <a href="/manage-concerns"> <i class="fas fa-folder-open"></i>
 Manage Concerns
-</a> </li> <li class="active"> <a href="/students"> <i class="fas fa-users"></i>
+</a> </li> <li class="nav-item" data-page="students"> <a href="/students"> <i class="fas fa-users"></i>
 Students
-</a> </li> <li> <a href="#"> <i class="fas fa-chart-line"></i>
+</a> </li> <li class="nav-item" data-page="analytics"> <a href="#"> <i class="fas fa-chart-line"></i>
 Analytics
-</a> </li> <li> <a href="#"> <i class="fas fa-bell"></i>
+</a> </li> <li class="nav-item" data-page="notifications"> <a href="#"> <i class="fas fa-bell"></i>
 Notifications
-</a> </li> <li> <a href="#"> <i class="fas fa-gear"></i>
+</a> </li> <li class="nav-item" data-page="settings"> <a href="#"> <i class="fas fa-gear"></i>
 Settings
-</a> </li> <li onclick="logout()"> <i class="fas fa-right-from-bracket"></i>
+</a> </li> <li class="nav-item logout-btn" onclick="logout()"> <i class="fas fa-right-from-bracket"></i>
 Logout
-</li> </ul> </div>  <div class="main-content"> <div class="topbar"> <div> <h1>Student Management</h1> <p>View and manage all registered students</p> </div> <div class="top-icons"> <div class="notification-wrapper" id="notificationWrapper"> <div class="notification-bell" id="notificationBell"> <i class="fas fa-bell"></i> <span id="notificationCount">0</span> </div> <div class="notification-dropdown" id="notificationDropdown"> <div class="notification-header"> <h3>Notifications</h3> <button class="mark-all-read" id="markAllRead">Mark all as read</button> </div> <div class="notification-list" id="notificationList"> <div class="notification-empty">No notifications yet</div> </div> </div> </div> <script>
+</li> </ul> </div>  <script>
+    // Set active nav item based on current page
+    const currentPath = window.location.pathname;
+    const navItems = document.querySelectorAll('.nav-item[data-page]');
+
+    navItems.forEach(item => {
+        const page = item.dataset.page;
+        let isActive = false;
+
+        if (page === 'admin-dashboard' && (currentPath === '/admin-dashboard/' || currentPath === '/admin-dashboard')) {
+            isActive = true;
+        } else if (page === 'manage-concerns' && (currentPath === '/manage-concerns/' || currentPath === '/manage-concerns')) {
+            isActive = true;
+        } else if (page === 'students' && (currentPath === '/students/' || currentPath === '/students')) {
+            isActive = true;
+        } else if (page === 'analytics' && currentPath.startsWith('/analytics')) {
+            isActive = true;
+        } else if (page === 'notifications' && currentPath.startsWith('/notifications')) {
+            isActive = true;
+        } else if (page === 'settings' && currentPath.startsWith('/settings')) {
+            isActive = true;
+        }
+
+        if (isActive) {
+            item.classList.add('active');
+        }
+    });
+
+    // Logout function
+    function logout() {
+        localStorage.removeItem('systimAdmin');
+        window.location.href = '/admin-login';
+    }
+</script> <div class="main-content"> <div class="topbar"> <div> <h1>Student Management</h1> <p>View and manage all registered students</p> </div> <div class="top-icons"> <div class="notification-wrapper" id="notificationWrapper"> <div class="notification-bell" id="notificationBell"> <i class="fas fa-bell"></i> <span id="notificationCount">0</span> </div> <div class="notification-dropdown" id="notificationDropdown"> <div class="notification-header"> <h3>Notifications</h3> <button class="mark-all-read" id="markAllRead">Mark all as read</button> </div> <div class="notification-list" id="notificationList"> <div class="notification-empty">No notifications yet</div> </div> </div> </div> <script>
     // Determine context: 'student' or 'admin'
     const isAdminPage = window.location.pathname.startsWith('/admin') ||
                         window.location.pathname.includes('admin-dashboard') ||
