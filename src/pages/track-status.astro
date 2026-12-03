@@ -1,0 +1,339 @@
+---
+import Layout from '../components/Layout.astro';
+import StudentSidebar from '../components/StudentSidebar.astro';
+import NotificationBell from '../components/NotificationBell.astro';
+---
+
+<Layout title="Track Status" description="SYSTIM Track Concern Status">
+    <StudentSidebar />
+
+    <div class="main-content">
+        <div class="topbar">
+            <div>
+                <h1>Track Status</h1>
+                <p>Monitor your submitted concerns</p>
+            </div>
+            <div class="top-icons">
+                <NotificationBell />
+                <img src="/image.png" alt="Profile">
+            </div>
+        </div>
+
+        <!-- FILTERS -->
+        <div class="filters-container">
+            <div class="filter-group">
+                <label>Status</label>
+                <select id="statusFilter">
+                    <option value="">All Status</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Review">In Review</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Category</label>
+                <select id="categoryFilter">
+                    <option value="">All Categories</option>
+                    <option value="Academic">Academic</option>
+                    <option value="Facilities">Facilities</option>
+                    <option value="Services">Services</option>
+                    <option value="Safety">Safety</option>
+                    <option value="Technology">Technology</option>
+                    <option value="Others">Others</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Search</label>
+                <input type="text" id="searchInput" placeholder="Search by subject...">
+            </div>
+        </div>
+
+        <!-- CONCERNS TABLE -->
+        <div class="table-container">
+            <div class="section-title">Your Concerns</div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Concern ID</th>
+                        <th>Subject</th>
+                        <th>Category</th>
+                        <th>Date Submitted</th>
+                        <th>Status</th>
+                        <th>Action</th>
+                    </tr>
+                </thead>
+                <tbody id="concernList"></tbody>
+            </table>
+            <div id="emptyState" class="empty-state" style="display: none;">
+                <i class="fas fa-inbox"></i>
+                <p>No concerns found. <a href="/submit-concern">Submit one now</a>.</p>
+            </div>
+        </div>
+    </div>
+
+    <script is:inline>
+        let currentStudent = null;
+        let allConcerns = [];
+
+        function loadConcerns() {
+            currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
+            if (!currentStudent) {
+                window.location.href = "/student-login";
+                return;
+            }
+
+            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+            allConcerns = concerns.filter(c => c.studentId === currentStudent.studentId);
+            renderConcerns(allConcerns);
+        }
+
+        function renderConcerns(concerns) {
+            const table = document.getElementById("concernList");
+            const emptyState = document.getElementById("emptyState");
+            table.innerHTML = "";
+
+            if (concerns.length === 0) {
+                table.style.display = "none";
+                emptyState.style.display = "flex";
+                return;
+            }
+
+            table.style.display = "";
+            emptyState.style.display = "none";
+
+            concerns.forEach(function(concern) {
+                let statusClass = "";
+                if (concern.status === "Pending") statusClass = "pending";
+                else if (concern.status === "In Review") statusClass = "review";
+                else if (concern.status === "Resolved") statusClass = "resolved";
+
+                let row = document.createElement("tr");
+                let values = ["#" + concern.id, concern.subject, concern.category, concern.date, concern.status];
+
+                values.forEach(function(value, index) {
+                    let cell = document.createElement("td");
+                    if (index === 4) {
+                        let badge = document.createElement("span");
+                        badge.className = "status " + statusClass;
+                        badge.textContent = value;
+                        cell.appendChild(badge);
+                    } else {
+                        cell.textContent = value;
+                    }
+                    row.appendChild(cell);
+                });
+
+                let actionCell = document.createElement("td");
+                let button = document.createElement("button");
+                button.textContent = "View";
+                button.addEventListener("click", function() {
+                    viewDetails(concern.id);
+                });
+                actionCell.appendChild(button);
+                row.appendChild(actionCell);
+
+                table.appendChild(row);
+            });
+        }
+
+        function viewDetails(id) {
+            let concern = allConcerns.find(c => c.id === id);
+            if (!concern) return;
+            showConcernModal(concern);
+        }
+
+        // Filter functionality
+        document.getElementById("statusFilter").addEventListener("change", applyFilters);
+        document.getElementById("categoryFilter").addEventListener("change", applyFilters);
+        document.getElementById("searchInput").addEventListener("input", applyFilters);
+
+        function applyFilters() {
+            const statusFilter = document.getElementById("statusFilter").value;
+            const categoryFilter = document.getElementById("categoryFilter").value;
+            const searchTerm = document.getElementById("searchInput").value.toLowerCase();
+
+            let filtered = allConcerns.filter(concern => {
+                if (statusFilter && concern.status !== statusFilter) return false;
+                if (categoryFilter && concern.category !== categoryFilter) return false;
+                if (searchTerm && !concern.subject.toLowerCase().includes(searchTerm)) return false;
+                return true;
+            });
+
+            renderConcerns(filtered);
+        }
+
+        // Concern Details Modal
+        let concernModal = null, modalClose = null, modalBody = null;
+
+        function showConcernModal(concern) {
+            concernModal = document.getElementById("concernModal");
+            modalClose = document.getElementById("modalClose");
+            modalBody = document.getElementById("modalBody");
+            let photoHtml = "";
+            if (concern.photo) {
+                photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${concern.photo}" alt="Concern Photo" class="modal-photo"></div>`;
+            }
+            let statusClass = "";
+            if (concern.status === "Pending") statusClass = "pending";
+            else if (concern.status === "In Review") statusClass = "review";
+            else if (concern.status === "Resolved") statusClass = "resolved";
+
+            modalBody.innerHTML = `
+                <div class="modal-detail">
+                    <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${concern.category}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${concern.subject}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
+                    <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${concern.details}</div></div>
+                    ${photoHtml}
+                </div>
+            `;
+            concernModal.classList.add("show");
+            document.body.style.overflow = "hidden";
+        }
+
+        function closeModal() {
+            if (concernModal) {
+                concernModal.classList.remove("show");
+                document.body.style.overflow = "";
+            }
+        }
+
+        document.addEventListener("click", (e) => {
+            if (concernModal && e.target === concernModal) closeModal();
+        });
+        document.addEventListener("click", (e) => {
+            if (modalClose && e.target === modalClose) closeModal();
+        });
+        document.addEventListener("keydown", (e) => {
+            if (e.key === "Escape" && concernModal && concernModal.classList.contains("show")) closeModal();
+        });
+
+        // Auto-refresh when admin updates status
+        window.addEventListener("storage", function(event) {
+            if (event.key === "systimConcerns") {
+                loadConcerns();
+            }
+        });
+
+        loadConcerns();
+    </script>
+
+    <!-- CONCERN DETAILS MODAL -->
+    <div class="modal-overlay" id="concernModal">
+        <div class="modal-container">
+            <div class="modal-header">
+                <h2>Concern Details</h2>
+                <button class="modal-close" id="modalClose">&times;</button>
+            </div>
+            <div class="modal-body" id="modalBody"></div>
+        </div>
+    </div>
+
+    <style is:global>
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 24px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
+        .topbar p { color: #64748b; }
+        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+
+        .filters-container {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            padding: 20px 30px 0;
+        }
+        .filter-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #334155; font-size: 14px; }
+        .filter-group select, .filter-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: 'Poppins', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+        .filter-group select:focus, .filter-group input:focus {
+            outline: none;
+            border-color: #0057D9;
+            box-shadow: 0 0 0 3px rgba(0,87,217,0.15);
+        }
+
+        .table-container {
+            background: white;
+            margin: 20px 30px 30px;
+            padding: 25px;
+            border-radius: 16px;
+            box-shadow: 0 10px 25px rgba(0,0,0,.08);
+            overflow-x: auto;
+        }
+        .section-title { color: #0057D9; font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 14px; text-align: left; color: #64748b; font-weight: 600; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; }
+        td { padding: 14px; border-bottom: 1px solid #f1f5fb; }
+        tr:hover { background: #f8fafc; }
+        .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status.pending { background: #ff9800; color: white; }
+        .status.review { background: #2196f3; color: white; }
+        .status.resolved { background: #4caf50; color: white; }
+        button { background: #0057D9; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; }
+        button:hover { background: #003FA5; }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            text-align: center;
+            color: #94a3b8;
+        }
+        .empty-state i { font-size: 48px; margin-bottom: 16px; }
+        .empty-state p { font-size: 16px; color: #64748b; }
+        .empty-state a { color: #0057D9; text-decoration: none; font-weight: 500; }
+        .empty-state a:hover { text-decoration: underline; }
+
+        /* Modal Styles */
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
+            z-index: 1000; padding: 20px;
+        }
+        .modal-overlay.show { display: flex; }
+        .modal-container {
+            background: white; border-radius: 16px; max-width: 600px; width: 100%; max-height: 90vh;
+            overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2);
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 20px 24px; border-bottom: 1px solid #e2e8f0; }
+        .modal-header h2 { color: #0057D9; }
+        .modal-close { background: none; border: none; font-size: 24px; cursor: pointer; color: #64748b; padding: 4px; width: 36px; height: 36px; border-radius: 8px; }
+        .modal-close:hover { background: #f1f5fb; color: #0f172a; }
+        .modal-body { padding: 24px; }
+        .modal-detail-row { display: flex; gap: 16px; padding: 12px 0; border-bottom: 1px solid #f1f5fb; align-items: flex-start; }
+        .modal-detail-row.full-width { flex-direction: column; gap: 6px; }
+        .modal-detail-label { font-weight: 600; color: #334155; min-width: 140px; flex-shrink: 0; }
+        .modal-detail-value { color: #0f172a; flex: 1; }
+        .modal-details-text { white-space: pre-wrap; line-height: 1.6; }
+        .modal-photo-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
+        .modal-photo-section h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #334155; }
+        .modal-photo { max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .status { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status.pending { background: #ff9800; color: white; }
+        .status.review { background: #2196f3; color: white; }
+        .status.resolved { background: #4caf50; color: white; }
+
+        @media(max-width: 900px) {
+            .filters-container { grid-template-columns: 1fr; padding: 16px 20px 0; }
+            .table-container { margin: 16px 20px 20px; padding: 16px; }
+            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+        }
+    </style>
+</Layout>

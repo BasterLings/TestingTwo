@@ -1,0 +1,155 @@
+---
+// Admin sidebar component with navigation
+---
+
+<div class="sidebar">
+    <div class="logo">
+        <img src="/image.png" alt="Logo">
+        <h2>SYSTIM</h2>
+        <p>Administrator Panel</p>
+    </div>
+
+    <ul>
+        <li>
+            <a href="/admin-dashboard">
+                <i class="fas fa-chart-pie"></i>
+                Dashboard
+            </a>
+        </li>
+        <li>
+            <a href="/admin-dashboard">
+                <i class="fas fa-folder-open"></i>
+                Manage Concerns
+            </a>
+        </li>
+        <li class="active">
+            <a href="/students">
+                <i class="fas fa-users"></i>
+                Students
+            </a>
+        </li>
+        <li>
+            <a href="#">
+                <i class="fas fa-chart-line"></i>
+                Analytics
+            </a>
+        </li>
+        <li>
+            <a href="#">
+                <i class="fas fa-bell"></i>
+                Notifications
+            </a>
+        </li>
+        <li>
+            <a href="#">
+                <i class="fas fa-gear"></i>
+                Settings
+            </a>
+        </li>
+        <li onclick="logout()">
+            <i class="fas fa-right-from-bracket"></i>
+            Logout
+        </li>
+    </ul>
+</div>
+
+<style is:global>
+    .sidebar {
+        width: 260px;
+        background: linear-gradient(180deg, #0057D9, #003FA5);
+        color: white;
+        min-height: 100vh;
+        position: fixed;
+        left: 0;
+        top: 0;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .logo {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 8px;
+        padding: 25px 20px;
+        border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .logo img {
+        width: 40px;
+        height: 40px;
+    }
+
+    .logo h2 {
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .logo p {
+        font-size: 12px;
+        opacity: 0.8;
+    }
+
+    .sidebar ul {
+        list-style: none;
+        padding: 20px;
+        flex: 1;
+    }
+
+    .sidebar li {
+        margin-bottom: 8px;
+    }
+
+    .sidebar a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 14px 16px;
+        border-radius: 10px;
+        color: rgba(255,255,255,0.85);
+        text-decoration: none;
+        font-size: 14px;
+        font-weight: 500;
+        transition: all 0.2s;
+    }
+
+    .sidebar a:hover,
+    .sidebar li.active a {
+        background: rgba(255,255,255,0.15);
+        color: white;
+        border-left: 3px solid #FFD700;
+    }
+
+    .sidebar li:last-child {
+        cursor: pointer;
+    }
+
+    .sidebar li:last-child:hover {
+        background: rgba(255,255,255,0.15);
+    }
+
+    .sidebar i {
+        width: 20px;
+        text-align: center;
+        font-size: 16px;
+    }
+
+    .main-content {
+        margin-left: 260px;
+        min-height: 100vh;
+    }
+
+    @media(max-width: 900px) {
+        .sidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+            z-index: 100;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .main-content {
+            margin-left: 0;
+        }
+    }
+</style>

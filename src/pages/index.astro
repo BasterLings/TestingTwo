@@ -1,0 +1,127 @@
+---
+import Layout from '../components/Layout.astro';
+---
+
+<Layout title="SYSTIM" description="Smart School Transparency & Information Management">
+    <div class="container">
+        <div class="left">
+            <img src="/image.png" alt="SYSTIM Logo">
+            <h1>SYSTIM</h1>
+            <p>Smart School Transparency & Information Management</p>
+            <br>
+            <p>Submit concerns, track status, and stay informed — all in one platform.</p>
+        </div>
+        <div class="right">
+            <div class="card student-card" onclick="window.location.href='/student-login'">
+                <i class="fas fa-user-graduate"></i>
+                <h2>Student Portal</h2>
+                <p>Submit concerns, track progress, and view history.</p>
+                <button>Login as Student</button>
+            </div>
+            <div class="card admin-card" onclick="window.location.href='/admin-login'">
+                <i class="fas fa-user-shield"></i>
+                <h2>Admin Portal</h2>
+                <p>Manage concerns, view analytics, and oversee students.</p>
+                <button>Login as Admin</button>
+            </div>
+        </div>
+    </div>
+
+    <style is:global>
+        .container {
+            display: flex;
+            min-height: 100vh;
+        }
+        .left {
+            flex: 1;
+            background: linear-gradient(135deg, #0057D9 0%, #003FA5 100%);
+            color: white;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .left img {
+            width: 80px;
+            height: 80px;
+            margin-bottom: 20px;
+        }
+        .left h1 {
+            font-size: 48px;
+            font-weight: 700;
+            margin-bottom: 16px;
+        }
+        .left p {
+            font-size: 18px;
+            opacity: 0.9;
+            line-height: 1.6;
+        }
+        .right {
+            flex: 1;
+            padding: 60px;
+            background: #f5f8ff;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 24px;
+        }
+        .card {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.08);
+            text-align: center;
+            transition: transform 0.2s, box-shadow 0.2s;
+            cursor: pointer;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 50px rgba(0,0,0,0.12);
+        }
+        .card i {
+            font-size: 48px;
+            margin-bottom: 20px;
+        }
+        .student-card i { color: #0057D9; }
+        .admin-card i { color: #7c3aed; }
+        .card h2 {
+            font-size: 24px;
+            font-weight: 600;
+            margin-bottom: 12px;
+            color: #0f172a;
+        }
+        .card p {
+            color: #64748b;
+            margin-bottom: 24px;
+            line-height: 1.6;
+        }
+        .card button {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .student-card button {
+            background: #0057D9;
+            color: white;
+        }
+        .student-card button:hover {
+            background: #003FA5;
+        }
+        .admin-card button {
+            background: #7c3aed;
+            color: white;
+        }
+        .admin-card button:hover {
+            background: #6d28d9;
+        }
+        @media(max-width: 900px) {
+            .container { flex-direction: column; }
+            .left, .right { padding: 40px 24px; }
+        }
+    </style>
+</Layout>

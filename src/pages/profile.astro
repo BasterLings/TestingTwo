@@ -1,0 +1,376 @@
+---
+import Layout from '../components/Layout.astro';
+import StudentSidebar from '../components/StudentSidebar.astro';
+import NotificationBell from '../components/NotificationBell.astro';
+---
+
+<Layout title="My Profile" description="SYSTIM Student Profile">
+    <StudentSidebar />
+
+    <div class="main-content">
+        <div class="topbar">
+            <div>
+                <h1>My Profile</h1>
+                <p>Manage your account information</p>
+            </div>
+            <div class="top-icons">
+                <NotificationBell />
+                <img src="/image.png" alt="Profile">
+            </div>
+        </div>
+
+        <div class="profile-container">
+            <!-- PROFILE CARD -->
+            <div class="profile-card">
+                <div class="profile-header">
+                    <img src="/image.png" alt="Profile" class="profile-avatar">
+                    <div class="profile-info">
+                        <h2 id="profileName">Student Name</h2>
+                        <p id="profileEmail">student@email.com</p>
+                        <span class="badge student-badge">Student</span>
+                    </div>
+                </div>
+                <div class="profile-stats">
+                    <div class="stat">
+                        <span class="stat-value" id="totalConcerns">0</span>
+                        <span class="stat-label">Total Concerns</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="pendingConcerns">0</span>
+                        <span class="stat-label">Pending</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="resolvedConcerns">0</span>
+                        <span class="stat-label">Resolved</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-value" id="lastLogin">-</span>
+                        <span class="stat-label">Last Login</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ACCOUNT SETTINGS -->
+            <div class="settings-card">
+                <h3><i class="fas fa-user-cog"></i> Account Settings</h3>
+                <form id="profileForm">
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Student ID</label>
+                            <input type="text" id="studentId" disabled>
+                        </div>
+                        <div class="form-group">
+                            <label>Name</label>
+                            <input type="text" id="name" required>
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label>Email</label>
+                            <input type="email" id="email" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Password (leave blank to keep current)</label>
+                            <div class="password-group">
+                                <input type="password" id="password" placeholder="••••••••">
+                                <span class="toggle-password" onclick="togglePassword()">👁️</span>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="submit" class="save-btn">
+                        <i class="fas fa-save"></i> Save Changes
+                    </button>
+                </form>
+            </div>
+
+            <!-- DANGER ZONE -->
+            <div class="danger-card">
+                <h3><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
+                <p>These actions are irreversible. Please proceed with caution.</p>
+                <button type="button" class="danger-btn" onclick="logout()">
+                    <i class="fas fa-right-from-bracket"></i> Logout
+                </button>
+                <button type="button" class="danger-btn delete-btn" onclick="deleteAccount()">
+                    <i class="fas fa-trash"></i> Delete Account
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script is:inline>
+        function loadProfile() {
+            const currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
+            if (!currentStudent) {
+                window.location.href = "/student-login";
+                return;
+            }
+
+            const students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+            const student = students.find(s => s.studentId === currentStudent.studentId);
+
+            if (student) {
+                document.getElementById("profileName").textContent = student.name;
+                document.getElementById("profileEmail").textContent = student.email;
+                document.getElementById("studentId").value = student.studentId;
+                document.getElementById("name").value = student.name;
+                document.getElementById("email").value = student.email;
+                document.getElementById("lastLogin").textContent = student.lastLogin || "-";
+            }
+
+            // Load concern stats
+            const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+            const studentConcerns = concerns.filter(c => c.studentId === currentStudent.studentId);
+            document.getElementById("totalConcerns").textContent = studentConcerns.length;
+            document.getElementById("pendingConcerns").textContent = studentConcerns.filter(c => c.status === "Pending").length;
+            document.getElementById("resolvedConcerns").textContent = studentConcerns.filter(c => c.status === "Resolved").length;
+        }
+
+        function togglePassword() {
+            const password = document.getElementById("password");
+            const icon = document.querySelector(".settings-card .toggle-password");
+            if (password.type === "password") {
+                password.type = "text";
+                icon.innerHTML = "🙈";
+            } else {
+                password.type = "password";
+                icon.innerHTML = "👁️";
+            }
+        }
+
+        document.getElementById("profileForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const name = document.getElementById("name").value.trim();
+            const email = document.getElementById("email").value.trim().toLowerCase();
+            const password = document.getElementById("password").value;
+
+            if (!name || !email) {
+                alert("Name and email are required.");
+                return;
+            }
+
+            const currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
+            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+
+            // Check if email is already taken by another student
+            const existingEmail = students.find(s => s.email.toLowerCase() === email && s.studentId !== currentStudent.studentId);
+            if (existingEmail) {
+                alert("This email is already registered.");
+                return;
+            }
+
+            // Update student record
+            const studentIndex = students.findIndex(s => s.studentId === currentStudent.studentId);
+            if (studentIndex !== -1) {
+                students[studentIndex].name = name;
+                students[studentIndex].email = email;
+                localStorage.setItem("systimStudents", JSON.stringify(students));
+            }
+
+            // Update current student session
+            const updatedStudent = { ...currentStudent, name, email };
+            localStorage.setItem("systimCurrentStudent", JSON.stringify(updatedStudent));
+
+            // Update profile display
+            document.getElementById("profileName").textContent = name;
+            document.getElementById("profileEmail").textContent = email;
+
+            alert("Profile updated successfully!");
+        });
+
+        function logout() {
+            if (confirm("Are you sure you want to logout?")) {
+                localStorage.removeItem("systimCurrentStudent");
+                window.location.href = "/student-login";
+            }
+        }
+
+        function deleteAccount() {
+            if (!confirm("WARNING: This will permanently delete your account and all your concerns. This cannot be undone.\n\nAre you absolutely sure?")) return;
+            if (!confirm("Last chance! Type 'DELETE' in the next prompt to confirm.")) return;
+
+            const input = prompt("Type DELETE to confirm account deletion:");
+            if (input !== "DELETE") {
+                alert("Account deletion cancelled.");
+                return;
+            }
+
+            const currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
+            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+
+            // Remove student
+            students = students.filter(s => s.studentId !== currentStudent.studentId);
+            localStorage.setItem("systimStudents", JSON.stringify(students));
+
+            // Remove student's concerns
+            concerns = concerns.filter(c => c.studentId !== currentStudent.studentId);
+            localStorage.setItem("systimConcerns", JSON.stringify(concerns));
+
+            localStorage.removeItem("systimCurrentStudent");
+            alert("Account deleted successfully.");
+            window.location.href = "/";
+        }
+
+        // Auto-refresh stats
+        window.addEventListener("storage", function(event) {
+            if (event.key === "systimStudents" || event.key === "systimConcerns" || event.key === "systimCurrentStudent") {
+                loadProfile();
+            }
+        });
+
+        loadProfile();
+    </script>
+
+    <style is:global>
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 24px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
+        .topbar p { color: #64748b; }
+        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+
+        .profile-container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 30px;
+        }
+
+        .profile-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            overflow: hidden;
+            margin-bottom: 24px;
+        }
+        .profile-header {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            padding: 30px;
+            background: linear-gradient(135deg, #0057D9 0%, #003FA5 100%);
+            color: white;
+        }
+        .profile-avatar { width: 80px; height: 80px; border-radius: 50%; border: 4px solid rgba(255,255,255,0.3); }
+        .profile-info h2 { font-size: 24px; font-weight: 600; margin-bottom: 4px; }
+        .profile-info p { opacity: 0.9; margin-bottom: 12px; }
+        .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .student-badge { background: rgba(255,255,255,0.2); color: white; }
+
+        .profile-stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            padding: 24px;
+            gap: 16px;
+        }
+        .stat { text-align: center; }
+        .stat-value { display: block; font-size: 28px; font-weight: 700; color: #0057D9; }
+        .stat-label { font-size: 13px; color: #64748b; }
+
+        .settings-card, .danger-card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+            padding: 30px;
+            margin-bottom: 24px;
+        }
+        .settings-card h3, .danger-card h3 {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #0057D9;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .danger-card h3 { color: #dc2626; }
+        .danger-card p { color: #64748b; margin-bottom: 20px; }
+
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #334155; font-size: 14px; }
+        .form-group input {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: 'Poppins', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+        .form-group input:focus {
+            outline: none;
+            border-color: #0057D9;
+            box-shadow: 0 0 0 3px rgba(0,87,217,0.15);
+        }
+        .form-group input:disabled { background: #f8fafc; color: #64748b; }
+        .password-group { position: relative; }
+        .password-group .toggle-password {
+            position: absolute;
+            right: 16px;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            font-size: 18px;
+            user-select: none;
+        }
+
+        .save-btn {
+            width: 100%;
+            padding: 14px;
+            background: #0057D9;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background 0.2s;
+        }
+        .save-btn:hover { background: #003FA5; }
+
+        .danger-btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 500;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            transition: all 0.2s;
+        }
+        .danger-btn { background: #f1f5fb; color: #475569; }
+        .danger-btn:hover { background: #e2e8f0; color: #334155; }
+        .delete-btn { background: #fef2f2; color: #dc2626; }
+        .delete-btn:hover { background: #fee2e2; color: #b91c1c; }
+
+        @media(max-width: 900px) {
+            .profile-container { padding: 20px; }
+            .profile-header { flex-direction: column; text-align: center; padding: 24px; }
+            .profile-stats { grid-template-columns: repeat(2, 1fr); padding: 20px; }
+            .form-row { grid-template-columns: 1fr; }
+            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .settings-card, .danger-card { padding: 20px; }
+        }
+    </style>
+</Layout>

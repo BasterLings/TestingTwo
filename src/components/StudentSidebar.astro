@@ -1,0 +1,137 @@
+---
+// Student sidebar component with navigation
+---
+
+<div class="sidebar">
+    <div class="logo">
+        <img src="/image.png" alt="SYSTIM Logo">
+        <h2>SYSTIM</h2>
+    </div>
+
+    <ul>
+        <li>
+            <a href="/student-dashboard">
+                <i class="fas fa-house"></i>
+                Dashboard
+            </a>
+        </li>
+        <li>
+            <a href="/submit-concern">
+                <i class="fas fa-pen-to-square"></i>
+                Submit Concern
+            </a>
+        </li>
+        <li>
+            <a href="/track-status">
+                <i class="fas fa-magnifying-glass"></i>
+                Track Status
+            </a>
+        </li>
+        <li>
+            <a href="/history">
+                <i class="fas fa-clock-rotate-left"></i>
+                History
+            </a>
+        </li>
+        <li>
+            <a href="/profile">
+                <i class="fas fa-user"></i>
+                Profile
+            </a>
+        </li>
+        <li>
+            <a href="/">
+                <i class="fas fa-right-from-bracket"></i>
+                Logout
+            </a>
+        </li>
+    </ul>
+</div>
+
+<style is:global>
+    .sidebar {
+        width: 260px;
+        height: 100vh;
+        background: linear-gradient(180deg, #0057D9, #003FA5);
+        position: fixed;
+        left: 0;
+        top: 0;
+        color: white;
+        box-shadow: 5px 0 25px rgba(0,0,0,.1);
+        display: flex;
+        flex-direction: column;
+    }
+
+    .logo {
+        text-align: center;
+        padding: 25px;
+    }
+
+    .logo img {
+        width: 90px;
+        background: white;
+        border-radius: 50%;
+        padding: 5px;
+    }
+
+    .logo h2 {
+        margin-top: 10px;
+        font-size: 20px;
+        font-weight: 700;
+    }
+
+    .sidebar ul {
+        list-style: none;
+        padding: 0 20px 20px;
+        flex: 1;
+    }
+
+    .sidebar li {
+        padding: 18px 0;
+        cursor: pointer;
+        transition: .3s;
+        font-size: 15px;
+        margin: 0;
+    }
+
+    .sidebar a {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        text-decoration: none;
+        color: inherit;
+        width: 100%;
+    }
+
+    .sidebar li:hover,
+    .sidebar li.active {
+        background: rgba(255,255,255,.15);
+        border-left: 4px solid #FFD700;
+        padding-left: 20px;
+        margin-left: -20px;
+    }
+
+    .sidebar i {
+        margin-right: 12px;
+        font-size: 16px;
+    }
+
+    .main-content {
+        margin-left: 260px;
+        min-height: 100vh;
+    }
+
+    @media(max-width: 900px) {
+        .sidebar {
+            transform: translateX(-100%);
+            transition: transform 0.3s;
+            z-index: 100;
+        }
+        .sidebar.open {
+            transform: translateX(0);
+        }
+        .main-content {
+            margin-left: 0;
+        }
+    }
+</style>

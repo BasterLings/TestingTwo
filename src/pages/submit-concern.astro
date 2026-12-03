@@ -1,0 +1,274 @@
+---
+import Layout from '../components/Layout.astro';
+import StudentSidebar from '../components/StudentSidebar.astro';
+import NotificationBell from '../components/NotificationBell.astro';
+---
+
+<Layout title="Submit Concern" description="SYSTIM Submit New Concern">
+    <StudentSidebar />
+
+    <div class="main-content">
+        <div class="topbar">
+            <div>
+                <h1>Submit Concern</h1>
+                <p>Report an issue or share feedback</p>
+            </div>
+            <div class="top-icons">
+                <NotificationBell />
+                <img src="/image.png" alt="Profile">
+            </div>
+        </div>
+
+        <div class="form-container">
+            <form id="concernForm">
+                <div class="form-group">
+                    <label>Category</label>
+                    <select id="category" required>
+                        <option value="">Select Category</option>
+                        <option value="Academic">Academic</option>
+                        <option value="Facilities">Facilities</option>
+                        <option value="Services">Services</option>
+                        <option value="Safety">Safety</option>
+                        <option value="Technology">Technology</option>
+                        <option value="Others">Others</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label>Subject</label>
+                    <input type="text" id="subject" placeholder="Brief subject of your concern" required maxlength="100">
+                </div>
+
+                <div class="form-group">
+                    <label>Details</label>
+                    <textarea id="details" placeholder="Describe your concern in detail..." required rows="6" maxlength="2000"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Attach Photo (Optional)</label>
+                    <div class="photo-upload" id="photoUpload">
+                        <input type="file" id="photoInput" accept="image/*" hidden>
+                        <div class="upload-placeholder" id="uploadPlaceholder">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                            <p>Click or drag & drop to upload</p>
+                            <span>Supports: JPG, PNG, GIF (Max 5MB)</span>
+                        </div>
+                        <div class="photo-preview" id="photoPreview" style="display: none;">
+                            <img id="previewImage" alt="Preview">
+                            <button type="button" class="remove-photo" onclick="removePhoto()"><i class="fas fa-times"></i></button>
+                        </div>
+                    </div>
+                </div>
+
+                <button type="submit" class="submit-btn">
+                    <i class="fas fa-paper-plane"></i> Submit Concern
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <script is:inline>
+        const photoUpload = document.getElementById("photoUpload");
+        const uploadPlaceholder = document.getElementById("uploadPlaceholder");
+        const photoPreview = document.getElementById("photoPreview");
+        const previewImage = document.getElementById("previewImage");
+        const photoInput = document.getElementById("photoInput");
+
+        // Click to upload
+        uploadPlaceholder.addEventListener("click", () => photoInput.click());
+
+        // Drag and drop
+        photoUpload.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            photoUpload.classList.add("drag-over");
+        });
+
+        photoUpload.addEventListener("dragleave", () => {
+            photoUpload.classList.remove("drag-over");
+        });
+
+        photoUpload.addEventListener("drop", (e) => {
+            e.preventDefault();
+            photoUpload.classList.remove("drag-over");
+            const file = e.dataTransfer.files[0];
+            if (file && file.type.startsWith("image/")) {
+                handleFile(file);
+            }
+        });
+
+        photoInput.addEventListener("change", (e) => {
+            const file = e.target.files[0];
+            if (file) handleFile(file);
+        });
+
+        function handleFile(file) {
+            if (file.size > 5 * 1024 * 1024) {
+                alert("File size exceeds 5MB limit.");
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImage.src = e.target.result;
+                uploadPlaceholder.style.display = "none";
+                photoPreview.style.display = "flex";
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removePhoto() {
+            photoInput.value = "";
+            previewImage.src = "";
+            uploadPlaceholder.style.display = "flex";
+            photoPreview.style.display = "none";
+        }
+
+        // Form submission
+        document.getElementById("concernForm").addEventListener("submit", function(e) {
+            e.preventDefault();
+
+            const category = document.getElementById("category").value;
+            const subject = document.getElementById("subject").value.trim();
+            const details = document.getElementById("details").value.trim();
+            const photo = previewImage.src || null;
+
+            if (!category || !subject || !details) {
+                alert("Please fill in all required fields.");
+                return;
+            }
+
+            const currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
+            if (!currentStudent) {
+                alert("Please log in first.");
+                window.location.href = "/student-login";
+                return;
+            }
+
+            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+
+            // Generate ID
+            const maxId = concerns.length > 0 ? Math.max(...concerns.map(c => parseInt(c.id))) : 0;
+            const newId = maxId + 1;
+
+            const concern = {
+                id: newId,
+                studentId: currentStudent.studentId,
+                category: category,
+                subject: subject,
+                details: details,
+                photo: photo,
+                status: "Pending",
+                date: new Date().toLocaleString("en-PH"),
+                createdAt: new Date().toISOString()
+            };
+
+            concerns.unshift(concern);
+            localStorage.setItem("systimConcerns", JSON.stringify(concerns));
+
+            // Update student concern count
+            let student = students.find(s => s.studentId === currentStudent.studentId);
+            if (student) {
+                student.concernCount = (student.concernCount || 0) + 1;
+                localStorage.setItem("systimStudents", JSON.stringify(students));
+            }
+
+            // Create notification for admin
+            createAdminNotification(concern);
+
+            alert("Concern submitted successfully!");
+            window.location.href = "/track-status";
+        });
+
+        function createAdminNotification(concern) {
+            const notifications = JSON.parse(localStorage.getItem("systimAdminNotifications")) || [];
+            const notification = {
+                id: "NOTIF" + Date.now(),
+                concernId: concern.id,
+                type: "new_concern",
+                title: "New Concern Submitted",
+                message: `Student ${concern.studentId} submitted: "${concern.subject}" (${concern.category})`,
+                timestamp: new Date().toISOString(),
+                read: false
+            };
+            notifications.unshift(notification);
+            if (notifications.length > 50) notifications.pop();
+            localStorage.setItem("systimAdminNotifications", JSON.stringify(notifications));
+            window.dispatchEvent(new StorageEvent('storage', { key: 'systimAdminNotifications' }));
+        }
+    </script>
+
+    <style is:global>
+        .topbar {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            padding: 24px 30px;
+            background: white;
+            border-bottom: 1px solid #e2e8f0;
+        }
+        .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
+        .topbar p { color: #64748b; }
+        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
+
+        .form-container {
+            max-width: 700px;
+            margin: 30px auto;
+            padding: 0 30px 50px;
+        }
+        .form-group { margin-bottom: 24px; }
+        .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #334155; font-size: 14px; }
+        .form-group input, .form-group select, .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            border-radius: 10px;
+            font-size: 15px;
+            font-family: 'Poppins', sans-serif;
+            transition: border-color 0.2s, box-shadow 0.2s;
+            box-sizing: border-box;
+        }
+        .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
+            outline: none;
+            border-color: #0057D9;
+            box-shadow: 0 0 0 3px rgba(0,87,217,0.15);
+        }
+        .form-group textarea { resize: vertical; min-height: 120px; }
+
+        .photo-upload { position: relative; border: 2px dashed #cbd5e1; border-radius: 12px; transition: all 0.2s; }
+        .photo-upload.drag-over { border-color: #0057D9; background: #eff6ff; }
+        .upload-placeholder { display: flex; flex-direction: column; align-items: center; padding: 40px 20px; text-align: center; }
+        .upload-placeholder i { font-size: 40px; color: #94a3b8; margin-bottom: 12px; }
+        .upload-placeholder p { color: #475569; font-weight: 500; margin-bottom: 4px; }
+        .upload-placeholder span { color: #94a3b8; font-size: 13px; }
+        .photo-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 200px; }
+        .photo-preview img { max-width: 100%; max-height: 300px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+        .remove-photo { position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(239,68,68,0.3); }
+        .remove-photo:hover { background: #dc2626; }
+
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: #0057D9;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            font-family: 'Poppins', sans-serif;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            transition: background 0.2s, transform 0.1s;
+        }
+        .submit-btn:hover { background: #003FA5; }
+        .submit-btn:active { transform: scale(0.98); }
+
+        @media(max-width: 900px) {
+            .form-container { padding: 0 20px 40px; }
+            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+        }
+    </style>
+</Layout>

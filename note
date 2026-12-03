@@ -1,0 +1,24 @@
+Option 1: Astro Preview (recommended)
+npm run preview
+This runs a proper static server on http://localhost:4321 serving the dist/ folder exactly as Vercel would.
+
+Option 2: Any static server
+npx serve dist
+# or
+python -m http.server -d dist
+# or
+php -S localhost:8000 -t dist
+
+Option 3: VS Code Live Server on dist/ folder
+- Right-click the dist/ folder in VS Code Explorer
+- Select "Open with Live Server"
+npx serve dist
+# or
+python -m http.server -d dist
+# or
+php -S localhost:8000 -t dist
+
+Option 3: VS Code Live Server on dist/ folder
+- Right-click the dist/ folder in VS Code Explorer
+- Select "Open with Live Server"
+- This might work but often has issues with asset paths

@@ -1,0 +1,343 @@
+---
+// Reusable notification bell component - supports both student and admin contexts
+---
+
+<div class="notification-wrapper" id="notificationWrapper">
+    <div class="notification-bell" id="notificationBell">
+        <i class="fas fa-bell"></i>
+        <span id="notificationCount">0</span>
+    </div>
+    <div class="notification-dropdown" id="notificationDropdown">
+        <div class="notification-header">
+            <h3>Notifications</h3>
+            <button class="mark-all-read" id="markAllRead">Mark all as read</button>
+        </div>
+        <div class="notification-list" id="notificationList">
+            <div class="notification-empty">No notifications yet</div>
+        </div>
+    </div>
+</div>
+
+<script is:inline>
+    // Determine context: 'student' or 'admin'
+    const isAdminPage = window.location.pathname.startsWith('/admin') ||
+                        window.location.pathname.includes('admin-dashboard') ||
+                        window.location.pathname.includes('students') ||
+                        window.location.pathname.includes('admin-login');
+    const STORAGE_KEY = isAdminPage ? 'systimAdminNotifications' : 'systimStudentNotifications';
+    const USER_KEY = isAdminPage ? 'systimAdmin' : 'systimCurrentStudent';
+
+    const wrapper = document.getElementById('notificationWrapper');
+    const bell = document.getElementById('notificationBell');
+    const dropdown = document.getElementById('notificationDropdown');
+    const countEl = document.getElementById('notificationCount');
+    const listEl = document.getElementById('notificationList');
+    const markAllReadBtn = document.getElementById('markAllRead');
+
+    // Toggle dropdown
+    bell.addEventListener('click', (e) => {
+        e.stopPropagation();
+        dropdown.classList.toggle('show');
+    });
+
+    // Close dropdown when clicking outside
+    document.addEventListener('click', (e) => {
+        if (!wrapper.contains(e.target)) {
+            dropdown.classList.remove('show');
+        }
+    });
+
+    // Load notifications from localStorage
+    function loadNotifications() {
+        const notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        // Update notification count (unread only)
+        const unreadCount = notifications.filter(n => !n.read).length;
+        countEl.textContent = unreadCount;
+        countEl.style.display = unreadCount > 0 ? 'flex' : 'none';
+
+        // Render notifications
+        renderNotifications(notifications);
+    }
+
+    // Render notifications in dropdown
+    function renderNotifications(notifications) {
+        if (notifications.length === 0) {
+            listEl.innerHTML = '<div class="notification-empty">No notifications yet</div>';
+            return;
+        }
+
+        // Sort by date, newest first
+        notifications.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+
+        listEl.innerHTML = notifications.map(n => `
+            <div class="notification-item ${!n.read ? 'unread' : ''}" data-id="${n.id}">
+                <div class="notification-icon ${n.type}">
+                    <i class="fas ${getNotificationIcon(n.type)}"></i>
+                </div>
+                <div class="notification-content">
+                    <div class="notification-title">${n.title}</div>
+                    <div class="notification-message">${n.message}</div>
+                    <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
+                </div>
+            </div>
+        `).join('');
+
+        // Add click handlers to mark as read
+        document.querySelectorAll('.notification-item').forEach(item => {
+            item.addEventListener('click', () => {
+                markAsRead(item.dataset.id);
+            });
+        });
+    }
+
+    // Get icon for notification type
+    function getNotificationIcon(type) {
+        switch(type) {
+            // Student notifications
+            case 'submitted': return 'fa-file-circle-exclamation';
+            case 'pending': return 'fa-hourglass-half';
+            case 'review': return 'fa-spinner';
+            case 'completed': return 'fa-circle-check';
+            // Admin notifications
+            case 'new_concern': return 'fa-file-circle-plus';
+            case 'concern_updated': return 'fa-pen-to-square';
+            default: return 'fa-bell';
+        }
+    }
+
+    // Format notification timestamp
+    function formatNotificationTime(timestamp) {
+        const date = new Date(timestamp);
+        const now = new Date();
+        const diffMs = now - date;
+        const diffMins = Math.floor(diffMs / 60000);
+        const diffHours = Math.floor(diffMs / 3600000);
+        const diffDays = Math.floor(diffMs / 86400000);
+
+        if (diffMins < 1) return 'Just now';
+        if (diffMins < 60) return `${diffMins}m ago`;
+        if (diffHours < 24) return `${diffHours}h ago`;
+        if (diffDays < 7) return `${diffDays}d ago`;
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    }
+
+    // Mark notification as read
+    function markAsRead(notificationId) {
+        let notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        const index = notifications.findIndex(n => n.id === notificationId);
+        if (index !== -1 && !notifications[index].read) {
+            notifications[index].read = true;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+            loadNotifications();
+        }
+    }
+
+    // Mark all as read
+    markAllReadBtn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        let notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+        notifications.forEach(n => n.read = true);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+        loadNotifications();
+    });
+
+    // Listen for storage changes (cross-tab sync)
+    window.addEventListener('storage', function(event) {
+        if (event.key === STORAGE_KEY) {
+            loadNotifications();
+        }
+    });
+
+    // Initialize notifications on load
+    loadNotifications();
+</script>
+
+<style is:global>
+    .notification-wrapper {
+        position: relative;
+    }
+
+    .notification-bell {
+        position: relative;
+        cursor: pointer;
+        padding: 10px;
+        border-radius: 10px;
+        transition: background 0.2s;
+    }
+
+    .notification-bell:hover {
+        background: #f1f5fb;
+    }
+
+    .notification-bell i {
+        font-size: 18px;
+        color: #0057D9;
+    }
+
+    .notification-bell #notificationCount {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        background: #ef4444;
+        color: white;
+        font-size: 10px;
+        font-weight: 600;
+        min-width: 16px;
+        height: 16px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0 4px;
+    }
+
+    /* Top-right fixed dropdown */
+    .notification-dropdown {
+        position: fixed;
+        top: 80px;
+        right: 24px;
+        width: 360px;
+        background: white;
+        border-radius: 16px;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        border: 1px solid #e2e8f0;
+        overflow: hidden;
+        display: none;
+        z-index: 10000;
+        animation: dropdownFade 0.2s ease;
+    }
+
+    .notification-dropdown.show {
+        display: block;
+    }
+
+    @keyframes dropdownFade {
+        from { opacity: 0; transform: translateY(-8px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+
+    .notification-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px 20px;
+        border-bottom: 1px solid #e2e8f0;
+        background: #fafbfc;
+    }
+
+    .notification-header h3 {
+        font-size: 16px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+
+    .mark-all-read {
+        background: none;
+        border: none;
+        color: #0057D9;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        transition: background 0.2s;
+    }
+
+    .mark-all-read:hover {
+        background: #eff6ff;
+    }
+
+    .notification-list {
+        max-height: 400px;
+        overflow-y: auto;
+    }
+
+    .notification-empty {
+        padding: 40px 20px;
+        text-align: center;
+        color: #64748b;
+        font-size: 14px;
+    }
+
+    .notification-item {
+        display: flex;
+        gap: 12px;
+        padding: 16px 20px;
+        border-bottom: 1px solid #f1f5fb;
+        cursor: pointer;
+        transition: background 0.15s;
+    }
+
+    .notification-item:last-child {
+        border-bottom: none;
+    }
+
+    .notification-item:hover {
+        background: #f8fafc;
+    }
+
+    .notification-item.unread {
+        background: #fefefe;
+    }
+
+    .notification-icon {
+        width: 38px;
+        height: 38px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+    }
+
+    .notification-icon.submitted { background: #dbeafe; color: #2563eb; }
+    .notification-icon.pending { background: #fef3c7; color: #f59e0b; }
+    .notification-icon.review { background: #ede9fe; color: #7c3aed; }
+    .notification-icon.completed { background: #dcfce7; color: #16a34a; }
+    /* Admin notification types */
+    .notification-icon.new_concern { background: #dbeafe; color: #0057D9; }
+    .notification-icon.concern_updated { background: #fef3c7; color: #f59e0b; }
+
+    .notification-icon i {
+        font-size: 15px;
+    }
+
+    .notification-content {
+        flex: 1;
+        min-width: 0;
+    }
+
+    .notification-title {
+        font-weight: 600;
+        font-size: 14px;
+        color: #0f172a;
+        margin-bottom: 4px;
+    }
+
+    .notification-message {
+        font-size: 12px;
+        color: #64748b;
+        margin-bottom: 4px;
+        line-height: 1.4;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .notification-time {
+        font-size: 11px;
+        color: #94a3b8;
+    }
+
+    /* Mobile responsive */
+    @media(max-width: 600px) {
+        .notification-dropdown {
+            right: 12px;
+            left: 12px;
+            width: auto;
+            top: 70px;
+        }
+    }
+</style>
