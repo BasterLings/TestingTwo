@@ -2,6 +2,23 @@
 import Layout from '../components/Layout.astro';
 ---
 
+---
+import { supabase } from '../db/supabase';
+
+const { data, error } = await supabase.from("todos").select('*');
+---
+
+{
+  (
+    <ul>
+      {data.map((entry) => (
+        <li>{entry.name}</li>
+      ))}
+    </ul>
+  )
+}
+
+
 <Layout title="SYSTIM" description="Smart School Transparency & Information Management">
     <div class="container">
         <div class="left">
@@ -33,17 +50,14 @@ import Layout from '../components/Layout.astro';
             min-height: 100vh;
         }
         .left {
-            flex: 1;
-            background: linear-gradient(135deg, #0057D9 0%, #003FA5 100%);
-            color: white;
-            padding: 60px;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
+            background-image: url("/landingpagebg.JPEG");
+            background-size: cover;
+            background-position: center;
+            min-height: 100vh;
         }
         .left img {
-            width: 80px;
-            height: 80px;
+            width: 100px;
+            height: 100px;
             margin-bottom: 20px;
         }
         .left h1 {
@@ -83,7 +97,7 @@ import Layout from '../components/Layout.astro';
             margin-bottom: 20px;
         }
         .student-card i { color: #0057D9; }
-        .admin-card i { color: #7c3aed; }
+        .admin-card i { color: #FFD800; }
         .card h2 {
             font-size: 24px;
             font-weight: 600;
@@ -113,11 +127,11 @@ import Layout from '../components/Layout.astro';
             background: #003FA5;
         }
         .admin-card button {
-            background: #7c3aed;
+            background: #FFD800;
             color: white;
         }
         .admin-card button:hover {
-            background: #6d28d9;
+            background: #cfaf00;
         }
         @media(max-width: 900px) {
             .container { flex-direction: column; }
