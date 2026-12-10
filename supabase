@@ -1,0 +1,16 @@
+import { createClient } from '@supabase/supabase-js';
+const supabaseUrl = 'https://lrgujbasqgzxgvsipyed.supabase.co';
+const supabaseKey = 'sb_publishable_YhTIzeSgSocwyqbSVWpTXQ_aPhZccoe';
+const supabase = createClient(supabaseUrl, supabaseKey);
+
+async function runFunction() {
+ const { data, error } = await supabase.functions.invoke('record-function', {
+   body: { key: 'value' }, // Optional payload
+ });
+ if (error) {
+   console.error('Error invoking function:', error);
+ } else {
+   console.log('Function response:', data);
+ }
+}
+runFunction();
