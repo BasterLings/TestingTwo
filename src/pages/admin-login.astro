@@ -78,14 +78,14 @@ import Layout from '../components/Layout.astro';
         }
         .left {
             flex: 1;
-            background: linear-gradient(135deg, #7c3aed 0%, #4c1d95 100%);
+            background: linear-gradient(135deg, #FFD800 40%, #EAB308 70%);
             color: white;
             padding: 60px;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
-        .left img { width: 80px; height: 80px; margin-bottom: 20px; }
+        .left img { width: 100px; height: 100px; margin-bottom: 20px; border-radius: 60px;}
         .left h1 { font-size: 48px; font-weight: 700; margin-bottom: 16px; }
         .left p { font-size: 18px; opacity: 0.9; line-height: 1.6; }
         .right {
@@ -104,7 +104,7 @@ import Layout from '../components/Layout.astro';
             border-radius: 20px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.08);
         }
-        .login-box h2 { font-size: 28px; font-weight: 700; color: #7c3aed; margin-bottom: 4px; }
+        .login-box h2 { font-size: 28px; font-weight: 700; color: #FFD800; margin-bottom: 4px; }
         .login-box > p { color: #64748b; margin-bottom: 30px; }
         .input-group { position: relative; margin-bottom: 20px; }
         .input-group input {
@@ -134,7 +134,7 @@ import Layout from '../components/Layout.astro';
         .login-btn {
             width: 100%;
             padding: 14px;
-            background: #0057D9;
+            background: #FFD800;
             color: white;
             border: none;
             border-radius: 10px;
@@ -144,10 +144,10 @@ import Layout from '../components/Layout.astro';
             cursor: pointer;
             transition: background 0.2s;
         }
-        .login-btn:hover { background: #003FA5; }
+        .login-btn:hover { background: #EAB308; }
         .links { margin-top: 20px; text-align: center; }
         .links a { color: #64748b; text-decoration: none; font-size: 14px; }
-        .links a:hover { color: #7c3aed; }
+        .links a:hover { color: #FFD800; }
         @media(max-width: 900px) {
             .left { display: none; }
             .right { padding: 24px; }
