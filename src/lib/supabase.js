@@ -1,6 +1,5 @@
 import { createClient } from '@supabase/supabase-js';
 
-// Your project's URL and publishable key (safe to be public; the database security rules protect the data)
 const SUPABASE_URL = 'https://lrgujbasqgzxgvsipyed.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_YhTIzeSgSocwyqbSVWpTXQ_aPhZccoe';
 
