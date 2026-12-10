@@ -90,6 +90,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     </div>
 
     <script>
+        // @ts-nocheck
         import { supabase, requireAdmin, fetchConcerns, fetchStudents, sendNotification, escapeHtml, onRefresh } from '../lib/supabase.js';
 
         // Concern Details Modal

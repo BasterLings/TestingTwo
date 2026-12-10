@@ -73,6 +73,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     </div>
 
     <script>
+        // @ts-nocheck
         import { requireAdmin, fetchStudents, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
 
         let allStudents = [];

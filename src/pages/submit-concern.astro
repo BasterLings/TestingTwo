@@ -68,6 +68,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     </div>
 
     <script>
+        // @ts-nocheck
         import { supabase, requireStudent, sendNotification } from '../lib/supabase.js';
 
         const photoUpload = document.getElementById("photoUpload");

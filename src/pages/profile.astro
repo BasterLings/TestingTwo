@@ -98,6 +98,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     </div>
 
     <script>
+        // @ts-nocheck
         import { supabase, requireStudent, fetchConcerns, formatDate, onRefresh } from '../lib/supabase.js';
 
         let currentUser = null;

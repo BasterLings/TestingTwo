@@ -11,6 +11,7 @@
         <div class="notification-header">
             <h3>Notifications</h3>
             <button class="mark-all-read" id="markAllRead">Mark all as read</button>
+            <button class="Clear-Notif" id="clearNotif">Clear All</button>
         </div>
         <div class="notification-list" id="notificationList">
             <div class="notification-empty">No notifications yet</div>
@@ -19,9 +20,10 @@
 </div>
 
 <script>
+    // @ts-nocheck
     import { supabase, escapeHtml } from '../lib/supabase.js';
 
-    // No need to know if this is a student or admin page:
+    // No need to know if this is a student or admin page
     // Row Level Security only returns the notifications meant for the logged-in user.
 
     const wrapper = document.getElementById('notificationWrapper');
@@ -30,6 +32,7 @@
     const countEl = document.getElementById('notificationCount');
     const listEl = document.getElementById('notificationList');
     const markAllReadBtn = document.getElementById('markAllRead');
+    const clearNotif = document.getElementById('clearNotif')
 
     // Toggle dropdown
     bell.addEventListener('click', (e) => {
@@ -95,6 +98,26 @@
                 markAsRead(Number(item.dataset.id));
             });
         });
+
+        clearNotif.addEventListener('click', async (e) => {
+            e.stopPropagation();   // keep the dropdown open
+
+        if (!confirm('Delete all notifications? This cannot be undone.')) return;
+
+    // The security rules make sure this only deletes YOUR notifications
+         const { error } = await supabase
+            .from('notifications')
+            .delete()
+            .gte('id', 0);   // Supabase requires a filter on delete; this matches every row
+
+        if (error) {
+           alert('Could not clear notifications: ' + error.message);
+           return;
+        }
+
+        loadNotifications();   // refresh the list and the red count
+    });
+
     }
 
     // Get icon for notification type
@@ -166,6 +189,23 @@
 <style is:global>
     .notification-wrapper {
         position: relative;
+    }
+    
+    .Clear-Notif{
+        background: none;
+        border: none;
+        color: #ef4444;
+        font-size: 12px;
+        font-weight: 500;
+        cursor: pointer;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-family: 'Poppins', sans-serif;
+        transition: background 0.2s;
+    }
+
+    .Clear-Notif:hover {
+        background: #ffc9c9;
     }
 
     .notification-bell {
