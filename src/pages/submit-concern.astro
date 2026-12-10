@@ -67,12 +67,18 @@ import NotificationBell from '../components/NotificationBell.astro';
         </div>
     </div>
 
-    <script is:inline>
+    <script>
+        import { supabase, requireStudent, sendNotification } from '../lib/supabase.js';
+
         const photoUpload = document.getElementById("photoUpload");
         const uploadPlaceholder = document.getElementById("uploadPlaceholder");
         const photoPreview = document.getElementById("photoPreview");
         const previewImage = document.getElementById("previewImage");
         const photoInput = document.getElementById("photoInput");
+        let selectedFile = null;   // the photo to upload (from click or drag & drop)
+
+        // Make sure someone is logged in before they fill in the form
+        const userPromise = requireStudent();
 
         // Click to upload
         uploadPlaceholder.addEventListener("click", () => photoInput.click());
@@ -106,6 +112,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 alert("File size exceeds 5MB limit.");
                 return;
             }
+            selectedFile = file;
             const reader = new FileReader();
             reader.onload = (e) => {
                 previewImage.src = e.target.result;
@@ -116,85 +123,75 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         function removePhoto() {
+            selectedFile = null;
             photoInput.value = "";
-            previewImage.src = "";
+            previewImage.removeAttribute("src");
             uploadPlaceholder.style.display = "flex";
             photoPreview.style.display = "none";
         }
 
+        // Uploads the photo to the "concern-photos" storage bucket and returns its public URL
+        async function uploadPhoto(userId, file) {
+            const ext = file.name.split(".").pop() || "jpg";
+            const path = `${userId}/${Date.now()}.${ext}`;
+            const { error } = await supabase.storage.from("concern-photos").upload(path, file);
+            if (error) throw error;
+            const { data } = supabase.storage.from("concern-photos").getPublicUrl(path);
+            return data.publicUrl;
+        }
+
         // Form submission
-        document.getElementById("concernForm").addEventListener("submit", function(e) {
+        document.getElementById("concernForm").addEventListener("submit", async function(e) {
             e.preventDefault();
 
             const category = document.getElementById("category").value;
             const subject = document.getElementById("subject").value.trim();
             const details = document.getElementById("details").value.trim();
-            const photo = previewImage.src || null;
 
             if (!category || !subject || !details) {
                 alert("Please fill in all required fields.");
                 return;
             }
 
-            const currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
-            if (!currentStudent) {
-                alert("Please log in first.");
-                window.location.href = "/student-login";
-                return;
+            const user = await userPromise;
+            if (!user) return;
+
+            const submitBtn = this.querySelector(".submit-btn");
+            submitBtn.disabled = true;
+
+            try {
+                let photoUrl = null;
+                if (selectedFile) {
+                    photoUrl = await uploadPhoto(user.id, selectedFile);
+                }
+
+                const { data: concern, error } = await supabase
+                    .from("concerns")
+                    .insert({ category, subject, details, photo_url: photoUrl })
+                    .select()
+                    .single();
+                if (error) throw error;
+
+                // Tell the admins
+                const { data: profile } = await supabase
+                    .from("profiles").select("student_id, name").eq("id", user.id).single();
+                await sendNotification({
+                    concernId: concern.id,
+                    type: "new_concern",
+                    title: "New Concern Submitted",
+                    message: `${profile?.name || "A student"} (${profile?.student_id || user.email}) submitted: "${subject}" (${category})`
+                });
+
+                alert("Concern submitted successfully!");
+                window.location.href = "/track-status";
+            } catch (err) {
+                console.error(err);
+                alert("Could not submit your concern: " + err.message);
+                submitBtn.disabled = false;
             }
-
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
-
-            // Generate ID
-            const maxId = concerns.length > 0 ? Math.max(...concerns.map(c => parseInt(c.id))) : 0;
-            const newId = maxId + 1;
-
-            const concern = {
-                id: newId,
-                studentId: currentStudent.studentId,
-                category: category,
-                subject: subject,
-                details: details,
-                photo: photo,
-                status: "Pending",
-                date: new Date().toLocaleString("en-PH"),
-                createdAt: new Date().toISOString()
-            };
-
-            concerns.unshift(concern);
-            localStorage.setItem("systimConcerns", JSON.stringify(concerns));
-
-            // Update student concern count
-            let student = students.find(s => s.studentId === currentStudent.studentId);
-            if (student) {
-                student.concernCount = (student.concernCount || 0) + 1;
-                localStorage.setItem("systimStudents", JSON.stringify(students));
-            }
-
-            // Create notification for admin
-            createAdminNotification(concern);
-
-            alert("Concern submitted successfully!");
-            window.location.href = "/track-status";
         });
 
-        function createAdminNotification(concern) {
-            const notifications = JSON.parse(localStorage.getItem("systimAdminNotifications")) || [];
-            const notification = {
-                id: "NOTIF" + Date.now(),
-                concernId: concern.id,
-                type: "new_concern",
-                title: "New Concern Submitted",
-                message: `Student ${concern.studentId} submitted: "${concern.subject}" (${concern.category})`,
-                timestamp: new Date().toISOString(),
-                read: false
-            };
-            notifications.unshift(notification);
-            if (notifications.length > 50) notifications.pop();
-            localStorage.setItem("systimAdminNotifications", JSON.stringify(notifications));
-            window.dispatchEvent(new StorageEvent('storage', { key: 'systimAdminNotifications' }));
-        }
+        window.removePhoto = removePhoto;
     </script>
 
     <style is:global>

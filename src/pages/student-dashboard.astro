@@ -61,9 +61,18 @@ import NotificationBell from '../components/NotificationBell.astro';
         </div>
     </div>
 
-    <script is:inline>
-        function loadConcerns() {
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+    <script>
+        import { requireStudent, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
+
+        let allConcerns = [];
+
+        async function loadConcerns() {
+            const user = await requireStudent();
+            if (!user) return;
+
+            // Students only receive their own concerns (Row Level Security)
+            let concerns = await fetchConcerns();
+            allConcerns = concerns;
             let table = document.getElementById("concernList");
             table.innerHTML = "";
 
@@ -114,54 +123,13 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         function viewDetails(id) {
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            let concern = concerns.find(item => item.id === id);
+            let concern = allConcerns.find(item => item.id === id);
             if (!concern) return;
             showConcernModal(concern);
         }
 
-        // Auto-refresh when admin updates status
-        window.addEventListener("storage", function(event) {
-            if (event.key === "systimConcerns") {
-                loadConcerns();
-                checkForStatusChanges();
-            }
-        });
-
-        // Track previous concern statuses to detect changes
-        let previousConcernStatuses = {};
-
-        function checkForStatusChanges() {
-            const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            const currentStatuses = {};
-            concerns.forEach(concern => {
-                currentStatuses[concern.id] = concern.status;
-                if (previousConcernStatuses[concern.id] && previousConcernStatuses[concern.id] !== concern.status) {
-                    createStatusChangeNotification(concern, previousConcernStatuses[concern.id], concern.status);
-                }
-            });
-            previousConcernStatuses = currentStatuses;
-        }
-
-        function createStatusChangeNotification(concern, oldStatus, newStatus) {
-            let type, title, message;
-            switch(newStatus) {
-                case "Pending":
-                    type = "pending"; title = "Concern Pending";
-                    message = `Your concern "${concern.subject}" is now pending review.`;
-                    break;
-                case "In Review":
-                    type = "review"; title = "Concern In Review";
-                    message = `Your concern "${concern.subject}" is currently being reviewed.`;
-                    break;
-                case "Resolved":
-                    type = "completed"; title = "Concern Resolved";
-                    message = `Your concern "${concern.subject}" has been resolved.`;
-                    break;
-                default: return;
-            }
-            createStudentNotification(concern.id, type, title, message);
-        }
+        // Reload when a new notification arrives (e.g. admin changed a status)
+        onRefresh(loadConcerns);
 
         // Concern Details Modal
         let concernModal = null, modalClose = null, modalBody = null;
@@ -172,7 +140,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             modalBody = document.getElementById("modalBody");
             let photoHtml = "";
             if (concern.photo) {
-                photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${concern.photo}" alt="Concern Photo" class="modal-photo"></div>`;
+                photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${escapeHtml(concern.photo)}" alt="Concern Photo" class="modal-photo"></div>`;
             }
             let statusClass = "";
             if (concern.status === "Pending") statusClass = "pending";
@@ -182,11 +150,11 @@ import NotificationBell from '../components/NotificationBell.astro';
             modalBody.innerHTML = `
                 <div class="modal-detail">
                     <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${concern.category}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${concern.subject}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject)}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
-                    <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${concern.details}</div></div>
+                    <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${escapeHtml(concern.details)}</div></div>
                     ${photoHtml}
                 </div>
             `;
@@ -211,28 +179,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             if (e.key === "Escape" && concernModal && concernModal.classList.contains("show")) closeModal();
         });
 
-        // Create notification for STUDENT (when admin updates status)
-        function createStudentNotification(concernId, type, title, message) {
-            const notifications = JSON.parse(localStorage.getItem("systimStudentNotifications")) || [];
-            const notification = {
-                id: "NOTIF" + Date.now(),
-                concernId: concernId,
-                type: type,
-                title: title,
-                message: message,
-                timestamp: new Date().toISOString(),
-                read: false
-            };
-            notifications.unshift(notification);
-            if (notifications.length > 50) notifications.pop();
-            localStorage.setItem("systimStudentNotifications", JSON.stringify(notifications));
-            // Trigger storage event for other tabs
-            window.dispatchEvent(new StorageEvent('storage', { key: 'systimStudentNotifications' }));
-        }
-
-        // Initialize
-        const initialConcerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-        initialConcerns.forEach(concern => { previousConcernStatuses[concern.id] = concern.status; });
         loadConcerns();
     </script>
 

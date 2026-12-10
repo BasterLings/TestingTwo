@@ -18,14 +18,11 @@
     </div>
 </div>
 
-<script is:inline>
-    // Determine context: 'student' or 'admin'
-    const isAdminPage = window.location.pathname.startsWith('/admin') ||
-                        window.location.pathname.includes('admin-dashboard') ||
-                        window.location.pathname.includes('students') ||
-                        window.location.pathname.includes('admin-login');
-    const STORAGE_KEY = isAdminPage ? 'systimAdminNotifications' : 'systimStudentNotifications';
-    const USER_KEY = isAdminPage ? 'systimAdmin' : 'systimCurrentStudent';
+<script>
+    import { supabase, escapeHtml } from '../lib/supabase.js';
+
+    // No need to know if this is a student or admin page:
+    // Row Level Security only returns the notifications meant for the logged-in user.
 
     const wrapper = document.getElementById('notificationWrapper');
     const bell = document.getElementById('notificationBell');
@@ -47,9 +44,18 @@
         }
     });
 
-    // Load notifications from localStorage
-    function loadNotifications() {
-        const notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+    // Load notifications from Supabase
+    async function loadNotifications() {
+        const { data, error } = await supabase
+            .from('notifications')
+            .select('*, timestamp:created_at')
+            .order('created_at', { ascending: false })
+            .limit(50);
+        if (error) {
+            console.error('Could not load notifications:', error);
+            return;
+        }
+        const notifications = data;
 
         // Update notification count (unread only)
         const unreadCount = notifications.filter(n => !n.read).length;
@@ -72,21 +78,21 @@
 
         listEl.innerHTML = notifications.map(n => `
             <div class="notification-item ${!n.read ? 'unread' : ''}" data-id="${n.id}">
-                <div class="notification-icon ${n.type}">
+                <div class="notification-icon ${escapeHtml(n.type)}">
                     <i class="fas ${getNotificationIcon(n.type)}"></i>
                 </div>
                 <div class="notification-content">
-                    <div class="notification-title">${n.title}</div>
-                    <div class="notification-message">${n.message}</div>
+                    <div class="notification-title">${escapeHtml(n.title)}</div>
+                    <div class="notification-message">${escapeHtml(n.message)}</div>
                     <div class="notification-time">${formatNotificationTime(n.timestamp)}</div>
                 </div>
             </div>
         `).join('');
 
         // Add click handlers to mark as read
-        document.querySelectorAll('.notification-item').forEach(item => {
+        listEl.querySelectorAll('.notification-item').forEach(item => {
             item.addEventListener('click', () => {
-                markAsRead(item.dataset.id);
+                markAsRead(Number(item.dataset.id));
             });
         });
     }
@@ -123,34 +129,38 @@
     }
 
     // Mark notification as read
-    function markAsRead(notificationId) {
-        let notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        const index = notifications.findIndex(n => n.id === notificationId);
-        if (index !== -1 && !notifications[index].read) {
-            notifications[index].read = true;
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
-            loadNotifications();
-        }
+    async function markAsRead(notificationId) {
+        await supabase.from('notifications').update({ read: true }).eq('id', notificationId);
+        loadNotifications();
     }
 
     // Mark all as read
-    markAllReadBtn.addEventListener('click', (e) => {
+    markAllReadBtn.addEventListener('click', async (e) => {
         e.stopPropagation();
-        let notifications = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
-        notifications.forEach(n => n.read = true);
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(notifications));
+        await supabase.from('notifications').update({ read: true }).eq('read', false);
         loadNotifications();
     });
 
-    // Listen for storage changes (cross-tab sync)
-    window.addEventListener('storage', function(event) {
-        if (event.key === STORAGE_KEY) {
-            loadNotifications();
-        }
-    });
+    // Live updates: when a new notification is saved, refresh the bell
+    // and tell the page to reload its data (pages listen with onRefresh()).
+    async function startLiveUpdates() {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (!user) return;
+
+        supabase
+            .channel('notifications-' + user.id)
+            .on('postgres_changes', { event: '*', schema: 'public', table: 'notifications' }, (payload) => {
+                loadNotifications();
+                if (payload.eventType === 'INSERT') {
+                    window.dispatchEvent(new CustomEvent('systim:refresh'));
+                }
+            })
+            .subscribe();
+    }
 
     // Initialize notifications on load
     loadNotifications();
+    startLiveUpdates();
 </script>
 
 <style is:global>

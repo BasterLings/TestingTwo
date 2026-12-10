@@ -87,20 +87,19 @@ import NotificationBell from '../components/NotificationBell.astro';
         </div>
     </div>
 
-    <script is:inline>
+    <script>
+        import { requireStudent, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
+
         let currentStudent = null;
         let allConcerns = [];
 
-        function loadConcerns() {
-            currentStudent = JSON.parse(localStorage.getItem("systimCurrentStudent"));
-            if (!currentStudent) {
-                window.location.href = "/student-login";
-                return;
-            }
+        async function loadConcerns() {
+            currentStudent = await requireStudent();
+            if (!currentStudent) return;
 
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            allConcerns = concerns.filter(c => c.studentId === currentStudent.studentId);
-            renderConcerns(allConcerns);
+            // Students only receive their own concerns (Row Level Security)
+            allConcerns = await fetchConcerns();
+            applyFilters();
         }
 
         function renderConcerns(concerns) {
@@ -219,7 +218,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             modalBody = document.getElementById("modalBody");
             let photoHtml = "";
             if (concern.photo) {
-                photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${concern.photo}" alt="Concern Photo" class="modal-photo"></div>`;
+                photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${escapeHtml(concern.photo)}" alt="Concern Photo" class="modal-photo"></div>`;
             }
             let statusClass = "";
             if (concern.status === "Pending") statusClass = "pending";
@@ -229,11 +228,11 @@ import NotificationBell from '../components/NotificationBell.astro';
             modalBody.innerHTML = `
                 <div class="modal-detail">
                     <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${concern.category}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${concern.subject}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject)}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
-                    <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${concern.details}</div></div>
+                    <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${escapeHtml(concern.details)}</div></div>
                     ${photoHtml}
                 </div>
             `;
@@ -259,11 +258,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         });
 
         // Auto-refresh when admin updates status
-        window.addEventListener("storage", function(event) {
-            if (event.key === "systimConcerns") {
-                loadConcerns();
-            }
-        });
+        onRefresh(loadConcerns);
 
         loadConcerns();
     </script>

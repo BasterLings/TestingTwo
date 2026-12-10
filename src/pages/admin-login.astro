@@ -17,7 +17,7 @@ import Layout from '../components/Layout.astro';
                 <p>Administrator Portal Access</p>
 
                 <div class="input-group">
-                    <input type="text" id="username" placeholder="👤 Username" required>
+                    <input type="email" id="username" placeholder="📧 Admin Email" required>
                 </div>
 
                 <div class="input-group password-group">
@@ -34,7 +34,9 @@ import Layout from '../components/Layout.astro';
         </div>
     </div>
 
-    <script is:inline>
+    <script>
+        import { supabase } from '../lib/supabase.js';
+
         function togglePassword() {
             const password = document.getElementById("password");
             const icon = document.querySelector(".toggle-password");
@@ -47,28 +49,37 @@ import Layout from '../components/Layout.astro';
             }
         }
 
-        function loginAdmin() {
-            const username = document.getElementById("username").value.trim();
+        async function loginAdmin() {
+            const email = document.getElementById("username").value.trim().toLowerCase();
             const password = document.getElementById("password").value;
 
-            if (username === "" || password === "") {
-                alert("Please enter both username and password.");
+            if (email === "" || password === "") {
+                alert("Please enter both email and password.");
                 return;
             }
 
-            // Simple admin credentials (in production, use proper auth)
-            if (username === "admin" && password === "admin123") {
-                localStorage.setItem("systimAdmin", JSON.stringify({
-                    username: "admin",
-                    role: "administrator",
-                    loginTime: new Date().toISOString()
-                }));
-                alert("Admin login successful!");
-                window.location.href = "/admin-dashboard";
-            } else {
-                alert("Invalid admin credentials. Use: admin / admin123");
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+            if (error) {
+                alert("Invalid admin credentials.");
+                return;
             }
+
+            // Only accounts with role = 'admin' in the profiles table may continue
+            const { data: profile } = await supabase
+                .from("profiles").select("role").eq("id", data.user.id).single();
+
+            if (profile?.role !== "admin") {
+                await supabase.auth.signOut();
+                alert("This account is not an administrator.");
+                return;
+            }
+
+            alert("Admin login successful!");
+            window.location.href = "/admin-dashboard";
         }
+
+        window.togglePassword = togglePassword;
+        window.loginAdmin = loginAdmin;
     </script>
 
     <style is:global>

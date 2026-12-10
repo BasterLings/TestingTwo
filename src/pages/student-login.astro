@@ -41,7 +41,9 @@ import Layout from '../components/Layout.astro';
         </div>
     </div>
 
-    <script is:inline>
+    <script>
+        import { supabase } from '../lib/supabase.js';
+
         function togglePassword() {
             const password = document.getElementById("password");
             const icon = document.querySelector(".toggle-password");
@@ -54,7 +56,7 @@ import Layout from '../components/Layout.astro';
             }
         }
 
-        function loginStudent() {
+        async function loginStudent() {
             const email = document.getElementById("email").value.trim().toLowerCase();
             const password = document.getElementById("password").value;
 
@@ -67,41 +69,67 @@ import Layout from '../components/Layout.astro';
                 return;
             }
 
-            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
 
-            let existingStudent = students.find(function(student) {
-                return student.email.toLowerCase() === email;
-            });
-
-            let studentId = existingStudent ? existingStudent.studentId : email;
-            let studentName = existingStudent ? existingStudent.name : "Student";
-            let loginDate = new Date().toLocaleString("en-PH");
-
-            if (existingStudent) {
-                existingStudent.lastLogin = loginDate;
-                existingStudent.status = "Logged In";
-            } else {
-                students.push({
-                    studentId: studentId,
-                    name: studentName,
-                    email: email,
-                    lastLogin: loginDate,
-                    concernCount: 0,
-                    status: "Logged In"
-                });
+            if (error) {
+                // Wrong password, or no account yet → offer to create one
+                if (error.message.toLowerCase().includes("invalid login credentials")) {
+                    if (confirm("Wrong email or password, or you don't have an account yet.\n\nPress OK to create a new account with this email.")) {
+                        await signUpStudent(email, password);
+                    }
+                } else {
+                    alert(error.message);
+                }
+                return;
             }
 
-            localStorage.setItem("systimStudents", JSON.stringify(students));
-
-            localStorage.setItem("systimCurrentStudent", JSON.stringify({
-                studentId: studentId,
-                name: studentName,
-                email: email
-            }));
+            // Remember when they last logged in (shown on the admin Students page)
+            await supabase.from("profiles")
+                .update({ last_login: new Date().toISOString() })
+                .eq("id", data.user.id);
 
             alert("Login successful!");
             window.location.href = "/student-dashboard";
         }
+
+        async function signUpStudent(email, password) {
+            if (password.length < 6) {
+                alert("Password must be at least 6 characters.");
+                return;
+            }
+            const name = prompt("Enter your full name:");
+            if (!name) return;
+            const studentId = prompt("Enter your student ID number:");
+            if (!studentId) return;
+
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: { data: { name: name.trim(), student_id: studentId.trim() } }
+            });
+
+            if (error) {
+                alert(error.message);
+                return;
+            }
+
+            if (!data.session) {
+                // Supabase is set to require email confirmation
+                alert("Account created! Check your email and click the confirmation link, then log in.");
+                return;
+            }
+
+            await supabase.from("profiles")
+                .update({ last_login: new Date().toISOString() })
+                .eq("id", data.user.id);
+
+            alert("Account created! Welcome to SYSTIM.");
+            window.location.href = "/student-dashboard";
+        }
+
+        // Let onclick="..." in the HTML find these functions
+        window.togglePassword = togglePassword;
+        window.loginStudent = loginStudent;
     </script>
 
     <style is:global>

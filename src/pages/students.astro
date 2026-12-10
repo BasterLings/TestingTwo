@@ -72,20 +72,25 @@ import NotificationBell from '../components/NotificationBell.astro';
         </div>
     </div>
 
-    <script is:inline>
-        let allStudents = [];
+    <script>
+        import { requireAdmin, fetchStudents, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
 
-        function loadStudents() {
-            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
+        let allStudents = [];
+        let allConcerns = [];
+
+        async function loadStudents() {
+            if (!(await requireAdmin())) return;
+
+            let students = await fetchStudents();
+            allConcerns = await fetchConcerns();
 
             // Add concern count to each student
             allStudents = students.map(student => {
-                const concernCount = concerns.filter(c => c.studentId === student.studentId).length;
+                const concernCount = allConcerns.filter(c => c.userId === student.id).length;
                 return { ...student, concernCount };
             });
 
-            renderStudents(allStudents);
+            applyFilters();
         }
 
         function renderStudents(students) {
@@ -148,8 +153,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         function viewStudentDetails(student) {
-            const concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            const studentConcerns = concerns.filter(c => c.studentId === student.studentId);
+            const studentConcerns = allConcerns.filter(c => c.userId === student.id);
 
             let concernsHtml = "";
             if (studentConcerns.length > 0) {
@@ -162,8 +166,8 @@ import NotificationBell from '../components/NotificationBell.astro';
                     return `
                         <div class="detail-concern-row">
                             <span class="detail-concern-id">#${concern.id}</span>
-                            <span class="detail-concern-subject">${concern.subject}</span>
-                            <span class="detail-concern-category">${concern.category}</span>
+                            <span class="detail-concern-subject">${escapeHtml(concern.subject)}</span>
+                            <span class="detail-concern-category">${escapeHtml(concern.category)}</span>
                             <span class="detail-concern-date">${concern.date}</span>
                             <span class="status ${statusClass}">${concern.status}</span>
                         </div>
@@ -180,9 +184,9 @@ import NotificationBell from '../components/NotificationBell.astro';
                     <div class="student-detail-header">
                         <img src="/image.png" alt="Student" class="student-avatar">
                         <div class="student-detail-info">
-                            <h2>${student.name}</h2>
-                            <p>${student.email}</p>
-                            <span class="student-id">ID: ${student.studentId}</span>
+                            <h2>${escapeHtml(student.name)}</h2>
+                            <p>${escapeHtml(student.email)}</p>
+                            <span class="student-id">ID: ${escapeHtml(student.studentId)}</span>
                         </div>
                     </div>
                     <div class="student-detail-stats">
@@ -247,8 +251,8 @@ import NotificationBell from '../components/NotificationBell.astro';
                 switch(sortBy) {
                     case "name": return a.name.localeCompare(b.name);
                     case "name-desc": return b.name.localeCompare(a.name);
-                    case "date": return new Date(b.lastLogin || 0) - new Date(a.lastLogin || 0);
-                    case "date-desc": return new Date(a.lastLogin || 0) - new Date(b.lastLogin || 0);
+                    case "date": return new Date(b.lastLoginRaw || 0) - new Date(a.lastLoginRaw || 0);
+                    case "date-desc": return new Date(a.lastLoginRaw || 0) - new Date(b.lastLoginRaw || 0);
                     case "concerns": return (b.concernCount || 0) - (a.concernCount || 0);
                     default: return 0;
                 }
@@ -258,11 +262,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         // Auto-refresh
-        window.addEventListener("storage", function(event) {
-            if (event.key === "systimStudents" || event.key === "systimConcerns") {
-                loadStudents();
-            }
-        });
+        onRefresh(loadStudents);
 
         document.addEventListener("click", (e) => {
             const modal = document.getElementById("studentModal");
@@ -272,6 +272,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             const modal = document.getElementById("studentModal");
             if (e.key === "Escape" && modal && modal.classList.contains("show")) closeStudentModal();
         });
+
+        window.closeStudentModal = closeStudentModal;
 
         loadStudents();
     </script>

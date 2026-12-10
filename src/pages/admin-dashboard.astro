@@ -77,10 +77,14 @@ import NotificationBell from '../components/NotificationBell.astro';
         </div>
     </div>
 
-    <script is:inline>
-        function loadConcerns() {
-            let concerns = JSON.parse(localStorage.getItem("systimConcerns")) || [];
-            let students = JSON.parse(localStorage.getItem("systimStudents")) || [];
+    <script>
+        import { supabase, requireAdmin, fetchConcerns, fetchStudents, onRefresh } from '../lib/supabase.js';
+
+        async function loadConcerns() {
+            if (!(await requireAdmin())) return;
+
+            let concerns = await fetchConcerns();
+            let students = await fetchStudents();
             let table = document.getElementById("concernList");
             table.innerHTML = "";
 
@@ -96,8 +100,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 else if (concern.status === "In Review") statusClass = "review";
                 else if (concern.status === "Resolved") statusClass = "resolved";
 
-                let student = students.find(s => s.studentId === concern.studentId);
-                let studentName = student ? student.name : "Unknown";
+                let studentName = concern.studentName;
 
                 let row = document.createElement("tr");
                 let values = ["#" + concern.id, studentName, concern.subject, concern.category, concern.date, concern.status];
@@ -123,8 +126,12 @@ import NotificationBell from '../components/NotificationBell.astro';
             document.getElementById("reviewCount").textContent = review;
             document.getElementById("resolvedCount").textContent = resolved;
             document.getElementById("studentCount").textContent = students.length;
-            const notifications = JSON.parse(localStorage.getItem("systimAdminNotifications")) || [];
-            document.getElementById("notifCount").textContent = notifications.filter(n => !n.read).length;
+            const { count: unread } = await supabase
+                .from("notifications")
+                .select("*", { count: "exact", head: true })
+                .is("recipient_id", null)
+                .eq("read", false);
+            document.getElementById("notifCount").textContent = unread || 0;
         }
 
         // Search functionality
@@ -137,12 +144,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             });
         });
 
-        // Auto-refresh when storage changes
-        window.addEventListener("storage", function(event) {
-            if (event.key === "systimConcerns" || event.key === "systimStudents" || event.key === "systimAdminNotifications") {
-                loadConcerns();
-            }
-        });
+        // Reload when a new notification arrives (e.g. a new concern)
+        onRefresh(loadConcerns);
 
         loadConcerns();
     </script>

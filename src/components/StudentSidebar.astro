@@ -134,7 +134,9 @@
     }
 </style>
 
-<script is:inline>
+<script>
+    import { supabase } from '../lib/supabase.js';
+
     // Set active nav item based on current page
     const currentPath = window.location.pathname;
     const navItems = document.querySelectorAll('.nav-item[data-page]');
@@ -161,8 +163,9 @@
     });
 
     // Logout function
-    function logout() {
-        localStorage.removeItem('systimCurrentStudent');
+    async function logout() {
+        await supabase.auth.signOut();
         window.location.href = '/student-login';
     }
+    window.logout = logout;
 </script>
