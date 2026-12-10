@@ -65,8 +65,10 @@ import Layout from '../components/Layout.astro';
             }
 
             // Only accounts with role = 'admin' in the profiles table may continue
-            const { data: profile } = await supabase
+            const { data: profile, error: profileError } = await supabase
                 .from("profiles").select("role").eq("id", data.user.id).single();
+
+            if (profileError) console.error("Could not read profile:", profileError);
 
             if (profile?.role !== "admin") {
                 await supabase.auth.signOut();

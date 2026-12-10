@@ -1,14 +1,13 @@
 import { createClient } from '@supabase/supabase-js';
 
-// The URL and key come from the .env file in the project root.
-export const supabase = createClient(
-    import.meta.env.PUBLIC_SUPABASE_URL,
-    import.meta.env.PUBLIC_SUPABASE_ANON_KEY
-);
+// Your project's URL and publishable key (safe to be public; the database security rules protect the data)
+const SUPABASE_URL = 'https://lrgujbasqgzxgvsipyed.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_YhTIzeSgSocwyqbSVWpTXQ_aPhZccoe';
+
+export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 // ---------- Helpers shared by every page ----------
 
-// Makes text safe to put inside innerHTML (stops students injecting HTML/scripts).
 export function escapeHtml(value) {
     return String(value ?? '')
         .replace(/&/g, '&amp;')
@@ -22,7 +21,6 @@ export function formatDate(iso) {
     return iso ? new Date(iso).toLocaleString('en-PH') : '';
 }
 
-// Returns the logged-in user, or sends them to the login page.
 export async function requireStudent() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -32,7 +30,6 @@ export async function requireStudent() {
     return user;
 }
 
-// Returns the logged-in admin, or sends them to the admin login page.
 export async function requireAdmin() {
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
@@ -49,8 +46,6 @@ export async function requireAdmin() {
     return user;
 }
 
-// Loads concerns. Students only get their own (Row Level Security does that);
-// admins get all of them. The names are converted back to the ones the pages already use.
 export async function fetchConcerns() {
     const { data, error } = await supabase
         .from('concerns')
@@ -78,7 +73,6 @@ export async function fetchConcerns() {
     }));
 }
 
-// Loads all student profiles (admins only).
 export async function fetchStudents() {
     const { data, error } = await supabase
         .from('profiles')
@@ -103,7 +97,6 @@ export async function fetchStudents() {
     }));
 }
 
-// Saves a notification. Leave recipientId empty to send it to the admins.
 export async function sendNotification({ recipientId = null, concernId = null, type, title, message }) {
     const { error } = await supabase.from('notifications').insert({
         recipient_id: recipientId,
@@ -115,8 +108,6 @@ export async function sendNotification({ recipientId = null, concernId = null, t
     if (error) console.error('Could not send notification:', error);
 }
 
-// Pages call this to reload their data when something changes in the database.
-// NotificationBell fires the 'systim:refresh' event when a new notification arrives.
 export function onRefresh(callback) {
     window.addEventListener('systim:refresh', callback);
 }
