@@ -90,9 +90,6 @@ import NotificationBell from '../components/NotificationBell.astro';
                 <button type="button" class="danger-btn" onclick="logout()">
                     <i class="fas fa-right-from-bracket"></i> Logout
                 </button>
-                <button type="button" class="danger-btn delete-btn" onclick="deleteAccount()">
-                    <i class="fas fa-trash"></i> Delete Account
-                </button>
             </div>
         </div>
     </div>
@@ -197,35 +194,11 @@ import NotificationBell from '../components/NotificationBell.astro';
             }
         }
 
-        async function deleteAccount() {
-            if (!confirm("WARNING: This will permanently delete your account and all your concerns. This cannot be undone.\n\nAre you absolutely sure?")) return;
-            if (!confirm("Last chance! Type 'DELETE' in the next prompt to confirm.")) return;
-
-            const input = prompt("Type DELETE to confirm account deletion:");
-            if (input !== "DELETE") {
-                alert("Account deletion cancelled.");
-                return;
-            }
-
-            // Runs the delete_my_account() function from supabase-setup.sql.
-            // It deletes the login, profile, concerns and notifications.
-            const { error } = await supabase.rpc("delete_my_account");
-            if (error) {
-                alert("Could not delete account: " + error.message);
-                return;
-            }
-
-            await supabase.auth.signOut();
-            alert("Account deleted successfully.");
-            window.location.href = "/";
-        }
-
         // Reload stats when a notification arrives (e.g. a status change)
         onRefresh(loadProfile);
 
         window.togglePassword = togglePassword;
         window.logout = logout;
-        window.deleteAccount = deleteAccount;
 
         loadProfile();
     </script>
@@ -369,9 +342,6 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
         .danger-btn { background: #f1f5fb; color: #475569; }
         .danger-btn:hover { background: #e2e8f0; color: #334155; }
-        .delete-btn { background: #fef2f2; color: #dc2626; }
-        .delete-btn:hover { background: #fee2e2; color: #b91c1c; }
-
         @media(max-width: 900px) {
             .profile-container { padding: 20px; }
             .profile-header { flex-direction: column; text-align: center; padding: 24px; }
