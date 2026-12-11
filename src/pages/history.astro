@@ -4,14 +4,14 @@ import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
 ---
 
-<Layout title="Concern History" description="SYSTIM Concern History">
+<Layout title="Submission History" description="SYSTIM Concern and Suggestion History">
     <StudentSidebar />
 
     <div class="main-content">
         <div class="topbar">
             <div>
-                <h1>Concern History</h1>
-                <p>View all your submitted concerns</p>
+                <h1>Submission History</h1>
+                <p>View your concerns and suggestions</p>
             </div>
             <div class="top-icons">
                 <NotificationBell />
@@ -64,13 +64,17 @@ import NotificationBell from '../components/NotificationBell.astro';
         <!-- HISTORY TABLE -->
         <div class="table-container">
             <div class="section-header">
-                <div class="section-title">All Concerns</div>
+                <div class="history-tabs" role="tablist" aria-label="Submission type">
+                    <button type="button" class="history-tab active" data-type="concern" role="tab" aria-selected="true">Concerns</button>
+                    <button type="button" class="history-tab" data-type="suggestion" role="tab" aria-selected="false">Suggestions</button>
+                </div>
+                <div class="section-title" id="sectionTitle">All Concerns</div>
                 <div class="results-count" id="resultsCount">Showing 0 concerns</div>
             </div>
             <table>
                 <thead>
                     <tr>
-                        <th>Concern ID</th>
+                        <th id="submissionIdHeading">Concern ID</th>
                         <th>Subject</th>
                         <th>Category</th>
                         <th>Date Submitted</th>
@@ -82,7 +86,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             </table>
             <div id="emptyState" class="empty-state" style="display: none;">
                 <i class="fas fa-history"></i>
-                <p>No concerns match your filters.</p>
+                <p id="emptyMessage">No concerns match your filters.</p>
             </div>
         </div>
     </div>
@@ -93,6 +97,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
         let currentStudent = null;
         let allConcerns = [];
+        let activeType = 'concern';
 
         async function loadConcerns() {
             currentStudent = await requireStudent();
@@ -109,7 +114,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             const resultsCount = document.getElementById("resultsCount");
             table.innerHTML = "";
 
-            resultsCount.textContent = `Showing ${concerns.length} concern${concerns.length !== 1 ? 's' : ''}`;
+            const itemType = activeType === 'suggestion' ? 'suggestion' : 'concern';
+            resultsCount.textContent = `Showing ${concerns.length} ${itemType}${concerns.length !== 1 ? 's' : ''}`;
 
             if (concerns.length === 0) {
                 table.style.display = "none";
@@ -127,7 +133,8 @@ import NotificationBell from '../components/NotificationBell.astro';
                 else if (concern.status === "Resolved") statusClass = "resolved";
 
                 let row = document.createElement("tr");
-                let values = ["#" + concern.id, concern.subject, concern.category, concern.date, concern.status];
+                const subject = concern.subject.replace(/^\[Suggestion\]\s*/, '');
+                let values = ["#" + concern.id, subject, concern.category, concern.date, concern.status];
 
                 values.forEach(function(value, index) {
                     let cell = document.createElement("td");
@@ -168,6 +175,17 @@ import NotificationBell from '../components/NotificationBell.astro';
         document.getElementById("dateTo").addEventListener("change", applyFilters);
         document.getElementById("searchInput").addEventListener("input", applyFilters);
         document.getElementById("clearFilters").addEventListener("click", clearFilters);
+        document.querySelectorAll('.history-tab').forEach(tab => {
+            tab.addEventListener('click', () => {
+                activeType = tab.dataset.type;
+                document.querySelectorAll('.history-tab').forEach(item => {
+                    const selected = item === tab;
+                    item.classList.toggle('active', selected);
+                    item.setAttribute('aria-selected', String(selected));
+                });
+                applyFilters();
+            });
+        });
 
         function applyFilters() {
             const statusFilter = document.getElementById("statusFilter").value;
@@ -177,6 +195,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             const searchTerm = document.getElementById("searchInput").value.toLowerCase();
 
             let filtered = allConcerns.filter(concern => {
+                const isSuggestion = concern.subject.startsWith('[Suggestion]');
+                if ((activeType === 'suggestion') !== isSuggestion) return false;
                 if (statusFilter && concern.status !== statusFilter) return false;
                 if (categoryFilter && concern.category !== categoryFilter) return false;
 
@@ -198,6 +218,9 @@ import NotificationBell from '../components/NotificationBell.astro';
                 return true;
             });
 
+            document.getElementById('sectionTitle').textContent = activeType === 'suggestion' ? 'All Suggestions' : 'All Concerns';
+            document.getElementById('submissionIdHeading').textContent = activeType === 'suggestion' ? 'Suggestion ID' : 'Concern ID';
+            document.getElementById('emptyMessage').textContent = activeType === 'suggestion' ? 'No suggestions match your filters.' : 'No concerns match your filters.';
             renderConcerns(filtered);
         }
 
@@ -207,7 +230,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             document.getElementById("dateFrom").value = "";
             document.getElementById("dateTo").value = "";
             document.getElementById("searchInput").value = "";
-            renderConcerns(allConcerns);
+            applyFilters();
         }
 
         // Concern Details Modal
@@ -217,6 +240,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             concernModal = document.getElementById("concernModal");
             modalClose = document.getElementById("modalClose");
             modalBody = document.getElementById("modalBody");
+            const isSuggestion = concern.subject.startsWith('[Suggestion]');
+            document.getElementById('modalTitle').textContent = isSuggestion ? 'Suggestion Details' : 'Concern Details';
             let photoHtml = "";
             if (concern.photo) {
                 photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${escapeHtml(concern.photo)}" alt="Concern Photo" class="modal-photo"></div>`;
@@ -226,11 +251,12 @@ import NotificationBell from '../components/NotificationBell.astro';
             else if (concern.status === "In Review") statusClass = "review";
             else if (concern.status === "Resolved") statusClass = "resolved";
 
+            const displaySubject = concern.subject.replace(/^\[Suggestion\]\s*/, '');
             modalBody.innerHTML = `
                 <div class="modal-detail">
-                    <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">${isSuggestion ? 'Suggestion ID' : 'Concern ID'}</span><span class="modal-detail-value">#${concern.id}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject)}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(displaySubject)}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
                     <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${escapeHtml(concern.details)}</div></div>
@@ -268,7 +294,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     <div class="modal-overlay" id="concernModal">
         <div class="modal-container">
             <div class="modal-header">
-                <h2>Concern Details</h2>
+                <h2 id="modalTitle">Concern Details</h2>
                 <button class="modal-close" id="modalClose">&times;</button>
             </div>
             <div class="modal-body" id="modalBody"></div>
@@ -346,6 +372,9 @@ import NotificationBell from '../components/NotificationBell.astro';
             gap: 16px;
         }
         .section-title { color: #0057D9; font-size: 18px; font-weight: 600; }
+        .history-tabs { display: flex; gap: 8px; }
+        .history-tab { background: #f1f5f9; color: #475569; border-radius: 8px; padding: 9px 14px; }
+        .history-tab:hover, .history-tab.active { background: #0057D9; color: white; }
         .results-count { color: #64748b; font-size: 14px; }
         table { width: 100%; border-collapse: collapse; }
         th { padding: 14px; text-align: left; color: #64748b; font-weight: 600; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; }
