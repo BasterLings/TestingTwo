@@ -111,7 +111,7 @@
             .gte('id', 0);   // Supabase requires a filter on delete; this matches every row
 
         if (error) {
-           alert('Could not clear notifications: ' + error.message);
+           window.showToast('Could not clear notifications: ' + error.message, 'error');
            return;
         }
 
@@ -130,6 +130,7 @@
             case 'completed': return 'fa-circle-check';
             // Admin notifications
             case 'new_concern': return 'fa-file-circle-plus';
+            case 'new_suggestion': return 'fa-lightbulb';
             case 'concern_updated': return 'fa-pen-to-square';
             default: return 'fa-bell';
         }

@@ -56,7 +56,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         <!-- CONCERNS TABLE -->
         <div class="table-container">
             <div class="section-header">
-                <div class="section-title">All Concerns</div>
+                <div class="section-title">All Submissions</div>
                 <div class="table-actions">
                     <input type="text" id="searchInput" placeholder="Search concerns..." class="search-input">
                 </div>
@@ -66,6 +66,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                     <tr>
                         <th>Concern ID</th>
                         <th>Student</th>
+                        <th>Type</th>
                         <th>Subject</th>
                         <th>Category</th>
                         <th>Date Submitted</th>
@@ -104,11 +105,16 @@ import NotificationBell from '../components/NotificationBell.astro';
                 let studentName = concern.studentName;
 
                 let row = document.createElement("tr");
-                let values = ["#" + concern.id, studentName, concern.subject, concern.category, concern.date, concern.status];
+                let values = ["#" + concern.id, studentName, concern.submissionType === 'suggestion' ? 'Suggestion' : 'Concern', concern.subject.replace(/^\[Suggestion\]\s*/, ''), concern.category, concern.date, concern.status];
 
                 values.forEach(function(value, index) {
                     let cell = document.createElement("td");
-                    if (index === 5) {
+                    if (index === 2) {
+                        let typePill = document.createElement("span");
+                        typePill.className = "submission-type " + (value === 'Suggestion' ? 'suggestion' : 'concern');
+                        typePill.textContent = value;
+                        cell.appendChild(typePill);
+                    } else if (index === 6) {
                         let badge = document.createElement("span");
                         badge.className = "status " + statusClass;
                         badge.textContent = value;

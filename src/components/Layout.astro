@@ -26,11 +26,49 @@ const { title, description = "SYSTIM - Smart School Transparency & Information M
         }
         body {
             font-family: 'Poppins', sans-serif;
-            background: #f5f8ff;
+            background: radial-gradient(ellipse at 82% -10%, rgba(198,219,255,.5), transparent 37%), #f5f8ff;
+            color: #17243b;
+            -webkit-font-smoothing: antialiased;
         }
+        button, input, select, textarea { font: inherit; }
+        button, a, summary { -webkit-tap-highlight-color: transparent; }
+        button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 3px solid rgba(0,87,217,.35); outline-offset: 3px; }
+        .submission-type { display: inline-flex; align-items: center; width: fit-content; padding: 5px 11px; border: 1px solid transparent; border-radius: 999px; font-size: 12px; font-weight: 600; line-height: 1.2; white-space: nowrap; }
+        .submission-type.concern { color: #17449b; background: #eaf1ff; border-color: #d5e2ff; }
+        .submission-type.suggestion { color: #08765c; background: #e5f7ef; border-color: #c4edd9; }
+        .status { border-radius: 999px; }
+        .table-container, .filters-container, .suggestion-card, .profile-card, .settings-card { animation: systim-enter .48s cubic-bezier(.2,.75,.25,1) both; }
+        @keyframes systim-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
+        @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
     </style>
 </head>
 <body>
     <slot />
+    <div id="toastRegion" class="toast-region" aria-live="polite" aria-atomic="false"></div>
+    <script is:inline>
+        window.showToast = (message, type = 'info') => {
+            const region = document.getElementById('toastRegion');
+            if (!region) return;
+            const toast = document.createElement('div');
+            toast.className = `toast toast-${type}`;
+            toast.setAttribute('role', type === 'error' ? 'alert' : 'status');
+            toast.textContent = message;
+            region.appendChild(toast);
+            requestAnimationFrame(() => toast.classList.add('toast-visible'));
+            window.setTimeout(() => {
+                toast.classList.remove('toast-visible');
+                window.setTimeout(() => toast.remove(), 250);
+            }, 4200);
+        };
+    </script>
+    <style is:global>
+        .toast-region { position: fixed; z-index: 2000; top: 20px; right: 20px; display: grid; gap: 10px; width: min(390px, calc(100vw - 40px)); }
+        .toast { padding: 14px 18px; color: #0f172a; background: white; border: 1px solid #dbe3ed; border-left: 4px solid #0057D9; border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, .16); font-size: 14px; opacity: 0; transform: translateY(-8px); transition: opacity .2s, transform .2s; }
+        .toast-visible { opacity: 1; transform: translateY(0); }
+        .toast-success { border-left-color: #15803d; }
+        .toast-error { border-left-color: #b91c1c; }
+        .toast-warning { border-left-color: #b45309; }
+        @media (max-width: 600px) { .toast-region { top: 12px; right: 12px; width: calc(100vw - 24px); } }
+    </style>
 </body>
 </html>

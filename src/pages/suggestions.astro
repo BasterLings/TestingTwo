@@ -58,7 +58,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 </Layout>
 
 <script>
-    import { supabase, requireStudent } from '../lib/supabase.js';
+    import { supabase, requireStudent, sendNotification } from '../lib/supabase.js';
 
     const form = document.getElementById('suggestionForm');
     const submitButton = document.getElementById('submitButton');
@@ -81,12 +81,21 @@ import NotificationBell from '../components/NotificationBell.astro';
         const details = document.getElementById('details').value.trim();
 
         try {
-            const { error } = await supabase.from('concerns').insert({
+            const { data: suggestion, error } = await supabase.from('concerns').insert({
+                submission_type: 'suggestion',
                 category,
-                subject: `[Suggestion] ${subject}`,
+                subject,
                 details
-            });
+            }).select().single();
             if (error) throw error;
+
+            const { data: profile } = await supabase.from('profiles').select('name, student_id').eq('id', user.id).single();
+            await sendNotification({
+                concernId: suggestion.id,
+                type: 'new_suggestion',
+                title: 'New Suggestion Submitted',
+                message: `${profile?.name || 'A student'} (${profile?.student_id || user.email}) submitted: "${subject}" (${category})`
+            });
 
             form.reset();
             formMessage.textContent = 'Thanks! Your suggestion has been submitted.';

@@ -144,7 +144,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             const password = document.getElementById("password").value;
 
             if (!name || !email) {
-                alert("Name and email are required.");
+                window.showToast("Name and email are required.", 'warning');
                 return;
             }
 
@@ -152,8 +152,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             const authChanges = {};
             if (email !== currentUser.email) authChanges.email = email;
             if (password) {
-                if (password.length < 6) {
-                    alert("Password must be at least 6 characters.");
+                if (password.length < 8) {
+                    window.showToast("Password must be at least 8 characters.", 'warning');
                     return;
                 }
                 authChanges.password = password;
@@ -161,7 +161,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             if (Object.keys(authChanges).length > 0) {
                 const { error } = await supabase.auth.updateUser(authChanges);
                 if (error) {
-                    alert(error.message);
+                    window.showToast(error.message, 'error');
                     return;
                 }
             }
@@ -172,7 +172,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 .update({ name, email })
                 .eq("id", currentUser.id);
             if (error) {
-                alert("Could not save profile: " + error.message);
+                window.showToast("Could not save profile: " + error.message, 'error');
                 return;
             }
 
@@ -181,9 +181,9 @@ import NotificationBell from '../components/NotificationBell.astro';
             document.getElementById("password").value = "";
 
             if (authChanges.email) {
-                alert("Profile updated! Check your new email inbox to confirm the email change.");
+                window.showToast("Profile updated! Check your new email inbox to confirm the email change.", 'success');
             } else {
-                alert("Profile updated successfully!");
+                window.showToast("Profile updated successfully!", 'success');
             }
         });
 

@@ -55,6 +55,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 <thead>
                     <tr>
                         <th>Concern ID</th>
+                        <th>Type</th>
                         <th>Subject</th>
                         <th>Category</th>
                         <th>Date Submitted</th>
@@ -66,7 +67,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             </table>
             <div id="emptyState" class="empty-state" style="display: none;">
                 <i class="fas fa-inbox"></i>
-                <p>No concerns found. <a href="/submit-concern">Submit one now</a>.</p>
+                <p>No submissions found. <a href="/submit-concern">Share a concern</a> or <a href="/suggestions">send a suggestion</a>.</p>
             </div>
         </div>
     </div>
@@ -108,11 +109,16 @@ import NotificationBell from '../components/NotificationBell.astro';
                 else if (concern.status === "Resolved") statusClass = "resolved";
 
                 let row = document.createElement("tr");
-                let values = ["#" + concern.id, concern.subject, concern.category, concern.date, concern.status];
+                let values = ["#" + concern.id, concern.submissionType === 'suggestion' ? 'Suggestion' : 'Concern', concern.subject.replace(/^\[Suggestion\]\s*/, ''), concern.category, concern.date, concern.status];
 
                 values.forEach(function(value, index) {
                     let cell = document.createElement("td");
-                    if (index === 4) {
+                    if (index === 1) {
+                        let typePill = document.createElement("span");
+                        typePill.className = "submission-type " + (value === 'Suggestion' ? 'suggestion' : 'concern');
+                        typePill.textContent = value;
+                        cell.appendChild(typePill);
+                    } else if (index === 5) {
                         let badge = document.createElement("span");
                         badge.className = "status " + statusClass;
                         badge.textContent = value;
@@ -180,9 +186,10 @@ import NotificationBell from '../components/NotificationBell.astro';
 
             modalBody.innerHTML = `
                 <div class="modal-detail">
-                    <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">${concern.submissionType === 'suggestion' ? 'Suggestion ID' : 'Concern ID'}</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Type</span><span class="modal-detail-value"><span class="submission-type ${concern.submissionType === 'suggestion' ? 'suggestion' : 'concern'}">${concern.submissionType === 'suggestion' ? 'Suggestion' : 'Concern'}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject)}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject.replace(/^\[Suggestion\]\s*/, ''))}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
                     <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${escapeHtml(concern.details)}</div></div>

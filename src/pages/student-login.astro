@@ -16,23 +16,23 @@ import Layout from '../components/Layout.astro';
                 <h2>Welcome Back 👋</h2>
                 <p>Student Portal Login</p>
 
-                <div class="input-group">
-                    <input type="email" id="email" placeholder="📧 Student Email" required>
-                </div>
+                <form id="studentLoginForm">
+                    <div class="input-group"><label for="email">Student email</label><input type="email" id="email" placeholder="you@school.edu" autocomplete="username" required></div>
+                    <div class="input-group password-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required><button class="toggle-password" type="button" aria-label="Show password">👁️</button></div>
+                    <div class="remember"><label><input type="checkbox"> Remember Me</label><button type="button" class="text-button" id="forgotPassword">Forgot Password?</button></div>
+                    <button class="login-btn" type="submit">Login</button>
+                </form>
 
-                <div class="input-group password-group">
-                    <input type="password" id="password" placeholder="🔒 Password" required>
-                    <span class="toggle-password" onclick="togglePassword()">👁️</span>
-                </div>
-
-                <div class="remember">
-                    <label>
-                        <input type="checkbox"> Remember Me
-                    </label>
-                    <a href="#">Forgot Password?</a>
-                </div>
-
-                <button class="login-btn" onclick="loginStudent()">Login</button>
+                <details class="signup-panel">
+                    <summary>New student? Create an account</summary>
+                    <form id="studentSignupForm">
+                        <div class="input-group"><label for="signupName">Full name</label><input id="signupName" type="text" autocomplete="name" maxlength="120" required></div>
+                        <div class="input-group"><label for="signupStudentId">Student ID</label><input id="signupStudentId" type="text" maxlength="40" required></div>
+                        <div class="input-group"><label for="signupEmail">Student email</label><input id="signupEmail" type="email" autocomplete="email" required></div>
+                        <div class="input-group"><label for="signupPassword">Password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
+                        <button class="login-btn" type="submit">Create student account</button>
+                    </form>
+                </details>
 
                 <div class="links">
                     <a href="/">← Back to Home</a>
@@ -43,7 +43,7 @@ import Layout from '../components/Layout.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase } from '../lib/supabase.js';
+        import { supabase, signInStudent, signUpStudent } from '../lib/supabase.js';
 
         function togglePassword() {
             const password = document.getElementById("password");
@@ -57,80 +57,60 @@ import Layout from '../components/Layout.astro';
             }
         }
 
-        async function loginStudent() {
-            const email = document.getElementById("email").value.trim().toLowerCase();
-            const password = document.getElementById("password").value;
+        document.querySelector('.toggle-password').addEventListener('click', togglePassword);
 
-            if (email === "") {
-                alert("Please enter your student email.");
-                return;
+        document.getElementById('studentLoginForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = event.currentTarget.querySelector('button[type="submit"]');
+            button.disabled = true;
+            try {
+                const email = document.getElementById('email').value.trim().toLowerCase();
+                const password = document.getElementById('password').value;
+                await signInStudent(email, password);
+                window.location.href = '/student-dashboard';
+            } catch (error) {
+                window.showToast(error.message || 'Could not sign in. Please try again.', 'error');
+            } finally {
+                button.disabled = false;
             }
-            if (password === "") {
-                alert("Please enter your password.");
-                return;
-            }
+        });
 
-            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-
-            if (error) {
-                // Wrong password, or no account yet → offer to create one
-                if (error.message.toLowerCase().includes("invalid login credentials")) {
-                    if (confirm("Wrong email or password, or you don't have an account yet.\n\nPress OK to create a new account with this email.")) {
-                        await signUpStudent(email, password);
-                    }
-                } else {
-                    alert(error.message);
+        document.getElementById('studentSignupForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const button = event.currentTarget.querySelector('button[type="submit"]');
+            button.disabled = true;
+            try {
+                const result = await signUpStudent({
+                    name: document.getElementById('signupName').value.trim(),
+                    studentId: document.getElementById('signupStudentId').value.trim(),
+                    email: document.getElementById('signupEmail').value.trim().toLowerCase(),
+                    password: document.getElementById('signupPassword').value
+                });
+                if (!result.session) {
+                    window.showToast('Account created. Check your email to confirm it, then sign in.', 'success');
+                    event.currentTarget.reset();
+                    return;
                 }
+                window.showToast('Account created. Welcome to SYSTIM!', 'success');
+                window.location.href = '/student-dashboard';
+            } catch (error) {
+                window.showToast(error.message || 'Could not create your account.', 'error');
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        document.getElementById('forgotPassword').addEventListener('click', async () => {
+            const email = document.getElementById('email').value.trim().toLowerCase();
+            if (!email) {
+                window.showToast('Enter your student email first.', 'warning');
                 return;
             }
+            const { error } = await supabase.auth.resetPasswordForEmail(email);
+            window.showToast(error ? error.message : 'If the account exists, a password reset email is on its way.', error ? 'error' : 'success');
+        });
 
-            // Remember when they last logged in (shown on the admin Students page)
-            await supabase.from("profiles")
-                .update({ last_login: new Date().toISOString() })
-                .eq("id", data.user.id);
-
-            alert("Login successful!");
-            window.location.href = "/student-dashboard";
-        }
-
-        async function signUpStudent(email, password) {
-            if (password.length < 6) {
-                alert("Password must be at least 6 characters.");
-                return;
-            }
-            const name = prompt("Enter your full name:");
-            if (!name) return;
-            const studentId = prompt("Enter your student ID number:");
-            if (!studentId) return;
-
-            const { data, error } = await supabase.auth.signUp({
-                email,
-                password,
-                options: { data: { name: name.trim(), student_id: studentId.trim() } }
-            });
-
-            if (error) {
-                alert(error.message);
-                return;
-            }
-
-            if (!data.session) {
-                // Supabase is set to require email confirmation
-                alert("Account created! Check your email and click the confirmation link, then log in.");
-                return;
-            }
-
-            await supabase.from("profiles")
-                .update({ last_login: new Date().toISOString() })
-                .eq("id", data.user.id);
-
-            alert("Account created! Welcome to SYSTIM.");
-            window.location.href = "/student-dashboard";
-        }
-
-        // Let onclick="..." in the HTML find these functions
         window.togglePassword = togglePassword;
-        window.loginStudent = loginStudent;
     </script>
 
     <style is:global>
@@ -203,6 +183,11 @@ import Layout from '../components/Layout.astro';
         .remember label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #334155; }
         .remember a { color: #2563eb; text-decoration: none; }
         .remember a:hover { text-decoration: underline; }
+        .remember .text-button { color: #2563eb; background: none; border: 0; cursor: pointer; font: inherit; }
+        .signup-panel { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
+        .signup-panel summary { color: #0057D9; font-size: 14px; font-weight: 600; cursor: pointer; }
+        .signup-panel form { margin-top: 18px; }
+        .signup-panel .input-group { margin-bottom: 14px; }
         .login-btn {
             width: 100%;
             padding: 14px;

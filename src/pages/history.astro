@@ -195,7 +195,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             const searchTerm = document.getElementById("searchInput").value.toLowerCase();
 
             let filtered = allConcerns.filter(concern => {
-                const isSuggestion = concern.subject.startsWith('[Suggestion]');
+                const isSuggestion = concern.submissionType === 'suggestion' || concern.subject.startsWith('[Suggestion]');
                 if ((activeType === 'suggestion') !== isSuggestion) return false;
                 if (statusFilter && concern.status !== statusFilter) return false;
                 if (categoryFilter && concern.category !== categoryFilter) return false;
@@ -240,7 +240,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             concernModal = document.getElementById("concernModal");
             modalClose = document.getElementById("modalClose");
             modalBody = document.getElementById("modalBody");
-            const isSuggestion = concern.subject.startsWith('[Suggestion]');
+            const isSuggestion = concern.submissionType === 'suggestion' || concern.subject.startsWith('[Suggestion]');
             document.getElementById('modalTitle').textContent = isSuggestion ? 'Suggestion Details' : 'Concern Details';
             let photoHtml = "";
             if (concern.photo) {
@@ -255,6 +255,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             modalBody.innerHTML = `
                 <div class="modal-detail">
                     <div class="modal-detail-row"><span class="modal-detail-label">${isSuggestion ? 'Suggestion ID' : 'Concern ID'}</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Type</span><span class="modal-detail-value"><span class="submission-type ${isSuggestion ? 'suggestion' : 'concern'}">${isSuggestion ? 'Suggestion' : 'Concern'}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(displaySubject)}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>

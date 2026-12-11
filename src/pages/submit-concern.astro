@@ -110,7 +110,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
         function handleFile(file) {
             if (file.size > 5 * 1024 * 1024) {
-                alert("File size exceeds 5MB limit.");
+                window.showToast("File size exceeds 5MB limit.", 'error');
                 return;
             }
             selectedFile = file;
@@ -150,7 +150,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             const details = document.getElementById("details").value.trim();
 
             if (!category || !subject || !details) {
-                alert("Please fill in all required fields.");
+                window.showToast("Please fill in all required fields.", 'warning');
                 return;
             }
 
@@ -168,7 +168,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
                 const { data: concern, error } = await supabase
                     .from("concerns")
-                    .insert({ category, subject, details, photo_url: photoUrl })
+                    .insert({ submission_type: 'concern', category, subject, details, photo_url: photoUrl })
                     .select()
                     .single();
                 if (error) throw error;
@@ -183,11 +183,11 @@ import NotificationBell from '../components/NotificationBell.astro';
                     message: `${profile?.name || "A student"} (${profile?.student_id || user.email}) submitted: "${subject}" (${category})`
                 });
 
-                alert("Concern submitted successfully!");
+                window.showToast("Concern submitted successfully!", 'success');
                 window.location.href = "/track-status";
             } catch (err) {
                 console.error(err);
-                alert("Could not submit your concern: " + err.message);
+                window.showToast("Could not submit your concern: " + err.message, 'error');
                 submitBtn.disabled = false;
             }
         });

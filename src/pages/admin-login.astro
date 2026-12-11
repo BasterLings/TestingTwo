@@ -55,13 +55,13 @@ import Layout from '../components/Layout.astro';
             const password = document.getElementById("password").value;
 
             if (email === "" || password === "") {
-                alert("Please enter both email and password.");
+                window.showToast("Please enter both email and password.", 'warning');
                 return;
             }
 
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
             if (error) {
-                alert("Invalid admin credentials.");
+                window.showToast(error.message || "Invalid admin credentials.", 'error');
                 return;
             }
 
@@ -69,15 +69,18 @@ import Layout from '../components/Layout.astro';
             const { data: profile, error: profileError } = await supabase
                 .from("profiles").select("role").eq("id", data.user.id).single();
 
-            if (profileError) console.error("Could not read profile:", profileError);
-
-            if (profile?.role !== "admin") {
+            if (profileError) {
                 await supabase.auth.signOut();
-                alert("This account is not an administrator.");
+                window.showToast("Could not verify administrator access. Please try again.", 'error');
                 return;
             }
 
-            alert("Admin login successful!");
+            if (profile?.role !== "admin") {
+                await supabase.auth.signOut();
+                window.showToast("This account is not an administrator.", 'error');
+                return;
+            }
+
             window.location.href = "/admin-dashboard";
         }
 
