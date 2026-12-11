@@ -74,6 +74,7 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
+        border-radius: 60px;
         gap: 8px;
         padding: 25px 20px;
         border-bottom: 1px solid rgba(255,255,255,0.1);
@@ -168,7 +169,7 @@
     // @ts-nocheck
     import { supabase } from '../lib/supabase.js';
 
-    // Set active nav item based on current page
+
     const currentPath = window.location.pathname;
     const navItems = document.querySelectorAll('.nav-item[data-page]');
 
