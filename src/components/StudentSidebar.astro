@@ -21,6 +21,12 @@
                 Submit Concern
             </a>
         </li>
+        <li class="nav-item" data-page="suggestions">
+            <a href="/suggestions">
+                <i class="fas fa-lightbulb"></i>
+                Suggestions
+            </a>
+        </li>
         <li class="nav-item" data-page="track-status">
             <a href="/track-status">
                 <i class="fas fa-magnifying-glass"></i>
@@ -149,6 +155,8 @@
         if (page === 'student-dashboard' && (currentPath === '/student-dashboard/' || currentPath === '/student-dashboard')) {
             isActive = true;
         } else if (page === 'submit-concern' && (currentPath === '/submit-concern/' || currentPath === '/submit-concern')) {
+            isActive = true;
+        } else if (page === 'suggestions' && (currentPath === '/suggestions/' || currentPath === '/suggestions')) {
             isActive = true;
         } else if (page === 'track-status' && (currentPath === '/track-status/' || currentPath === '/track-status')) {
             isActive = true;

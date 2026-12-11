@@ -1,0 +1,131 @@
+---
+import Layout from '../components/Layout.astro';
+import StudentSidebar from '../components/StudentSidebar.astro';
+import NotificationBell from '../components/NotificationBell.astro';
+---
+
+<Layout title="Suggestions" description="Share suggestions to improve our school">
+    <StudentSidebar />
+
+    <main class="main-content">
+        <header class="topbar">
+            <div>
+                <h1>Suggestions</h1>
+                <p>Share an idea to make our school better.</p>
+            </div>
+            <div class="top-icons">
+                <NotificationBell />
+                <img src="/image.png" alt="Profile">
+            </div>
+        </header>
+
+        <div class="suggestion-layout">
+            <aside class="suggestion-sidebar" aria-label="Suggestion page navigation">
+                <h2>Share an idea</h2>
+                <p>Your suggestions help us improve school life for everyone.</p>
+                <a class="sidebar-link active" href="#new-suggestion"><i class="fas fa-lightbulb"></i> New suggestion</a>
+                <a class="sidebar-link" href="/history"><i class="fas fa-clock-rotate-left"></i> My submissions</a>
+                <div class="privacy-note"><i class="fas fa-lock"></i><span>Your suggestion is sent to the school administration.</span></div>
+            </aside>
+
+            <section class="suggestion-card" id="new-suggestion">
+                <h2>Submit a suggestion</h2>
+                <p class="card-description">Tell us what could make your school experience better.</p>
+                <form id="suggestionForm">
+                    <label for="category">Category</label>
+                    <select id="category" required>
+                        <option value="">Choose a category</option>
+                        <option>Academic</option>
+                        <option>Facilities</option>
+                        <option>Services</option>
+                        <option>Technology</option>
+                        <option>Student Life</option>
+                        <option>Other</option>
+                    </select>
+
+                    <label for="subject">Suggestion title</label>
+                    <input id="subject" type="text" maxlength="100" placeholder="A short summary of your idea" required>
+
+                    <label for="details">Describe your idea</label>
+                    <textarea id="details" rows="6" maxlength="2000" placeholder="What would you change, and how would it help?" required></textarea>
+
+                    <p id="formMessage" class="form-message" role="status" aria-live="polite"></p>
+                    <button type="submit" id="submitButton"><i class="fas fa-paper-plane"></i> Send suggestion</button>
+                </form>
+            </section>
+        </div>
+    </main>
+</Layout>
+
+<script>
+    import { supabase, requireStudent } from '../lib/supabase.js';
+
+    const form = document.getElementById('suggestionForm');
+    const submitButton = document.getElementById('submitButton');
+    const formMessage = document.getElementById('formMessage');
+    const userPromise = requireStudent();
+
+    form?.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        formMessage.textContent = '';
+        submitButton.disabled = true;
+
+        const user = await userPromise;
+        if (!user) {
+            submitButton.disabled = false;
+            return;
+        }
+
+        const category = document.getElementById('category').value;
+        const subject = document.getElementById('subject').value.trim();
+        const details = document.getElementById('details').value.trim();
+
+        try {
+            const { error } = await supabase.from('concerns').insert({
+                category,
+                subject: `[Suggestion] ${subject}`,
+                details
+            });
+            if (error) throw error;
+
+            form.reset();
+            formMessage.textContent = 'Thanks! Your suggestion has been submitted.';
+            formMessage.classList.add('success');
+        } catch (error) {
+            console.error(error);
+            formMessage.textContent = 'Could not submit your suggestion. Please try again.';
+            formMessage.classList.remove('success');
+        } finally {
+            submitButton.disabled = false;
+        }
+    });
+</script>
+
+<style>
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 30px; background: white; border-bottom: 1px solid #e2e8f0; }
+    .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
+    .topbar p { color: #64748b; }
+    .top-icons { display: flex; align-items: center; gap: 16px; }
+    .top-icons img { width: 40px; height: 40px; border-radius: 50%; }
+    .suggestion-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; max-width: 1100px; margin: 32px auto; padding: 0 30px 40px; align-items: start; }
+    .suggestion-sidebar, .suggestion-card { background: white; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 8px 24px rgba(15, 23, 42, .04); }
+    .suggestion-sidebar { padding: 24px 18px; }
+    .suggestion-sidebar h2, .suggestion-card h2 { color: #0f172a; font-size: 19px; }
+    .suggestion-sidebar > p, .card-description { color: #64748b; font-size: 14px; line-height: 1.6; margin: 8px 0 20px; }
+    .sidebar-link { display: flex; gap: 11px; align-items: center; padding: 12px; margin: 4px 0; color: #475569; text-decoration: none; border-radius: 9px; font-size: 14px; }
+    .sidebar-link.active, .sidebar-link:hover { color: #0057D9; background: #eff6ff; }
+    .privacy-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 28px; padding: 13px; color: #64748b; background: #f8fafc; border-radius: 9px; font-size: 12px; line-height: 1.5; }
+    .privacy-note i { color: #0057D9; margin-top: 2px; }
+    .suggestion-card { padding: 28px; }
+    .suggestion-card form { display: grid; gap: 10px; }
+    .suggestion-card label { margin-top: 8px; color: #334155; font-size: 14px; font-weight: 500; }
+    .suggestion-card input, .suggestion-card select, .suggestion-card textarea { width: 100%; padding: 12px 14px; border: 1px solid #cbd5e1; border-radius: 9px; background: white; color: #0f172a; font: inherit; font-size: 14px; }
+    .suggestion-card textarea { resize: vertical; }
+    .suggestion-card input:focus, .suggestion-card select:focus, .suggestion-card textarea:focus { outline: 3px solid rgba(0, 87, 217, .14); border-color: #0057D9; }
+    .suggestion-card button { justify-self: start; display: flex; gap: 9px; align-items: center; margin-top: 8px; padding: 12px 18px; color: white; background: #0057D9; border: 0; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+    .suggestion-card button:hover { background: #003FA5; }
+    .suggestion-card button:disabled { opacity: .65; cursor: wait; }
+    .form-message { min-height: 20px; color: #b91c1c; font-size: 14px; }
+    .form-message.success { color: #15803d; }
+    @media (max-width: 900px) { .suggestion-layout { grid-template-columns: 1fr; margin-top: 20px; padding: 0 20px 32px; } .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; } .suggestion-sidebar { padding: 18px; } }
+</style>
