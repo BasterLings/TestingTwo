@@ -23,16 +23,7 @@ import Layout from '../components/Layout.astro';
                     <button class="login-btn" type="submit">Login</button>
                 </form>
 
-                <details class="signup-panel">
-                    <summary>New student? Create an account</summary>
-                    <form id="studentSignupForm">
-                        <div class="input-group"><label for="signupName">Full name</label><input id="signupName" type="text" autocomplete="name" maxlength="120" required></div>
-                        <div class="input-group"><label for="signupStudentId">Student ID</label><input id="signupStudentId" type="text" maxlength="40" required></div>
-                        <div class="input-group"><label for="signupEmail">Student email</label><input id="signupEmail" type="email" autocomplete="email" required></div>
-                        <div class="input-group"><label for="signupPassword">Password</label><input id="signupPassword" type="password" autocomplete="new-password" minlength="8" required></div>
-                        <button class="login-btn" type="submit">Create student account</button>
-                    </form>
-                </details>
+                <p class="signup-link">New student? <a href="/student-signup">Create an account</a></p>
 
                 <div class="links">
                     <a href="/">← Back to Home</a>
@@ -43,7 +34,7 @@ import Layout from '../components/Layout.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase, signInStudent, signUpStudent } from '../lib/supabase.js';
+        import { supabase, signInStudent } from '../lib/supabase.js';
 
         function togglePassword() {
             const password = document.getElementById("password");
@@ -70,31 +61,6 @@ import Layout from '../components/Layout.astro';
                 window.location.href = '/student-dashboard';
             } catch (error) {
                 window.showToast(error.message || 'Could not sign in. Please try again.', 'error');
-            } finally {
-                button.disabled = false;
-            }
-        });
-
-        document.getElementById('studentSignupForm').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            const button = event.currentTarget.querySelector('button[type="submit"]');
-            button.disabled = true;
-            try {
-                const result = await signUpStudent({
-                    name: document.getElementById('signupName').value.trim(),
-                    studentId: document.getElementById('signupStudentId').value.trim(),
-                    email: document.getElementById('signupEmail').value.trim().toLowerCase(),
-                    password: document.getElementById('signupPassword').value
-                });
-                if (!result.session) {
-                    window.showToast('Account created. Check your email to confirm it, then sign in.', 'success');
-                    event.currentTarget.reset();
-                    return;
-                }
-                window.showToast('Account created. Welcome to SYSTIM!', 'success');
-                window.location.href = '/student-dashboard';
-            } catch (error) {
-                window.showToast(error.message || 'Could not create your account.', 'error');
             } finally {
                 button.disabled = false;
             }
@@ -184,10 +150,8 @@ import Layout from '../components/Layout.astro';
         .remember a { color: #2563eb; text-decoration: none; }
         .remember a:hover { text-decoration: underline; }
         .remember .text-button { color: #2563eb; background: none; border: 0; cursor: pointer; font: inherit; }
-        .signup-panel { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; }
-        .signup-panel summary { color: #0057D9; font-size: 14px; font-weight: 600; cursor: pointer; }
-        .signup-panel form { margin-top: 18px; }
-        .signup-panel .input-group { margin-bottom: 14px; }
+        .signup-link { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; text-align: center; color: #64748b; font-size: 14px; }
+        .signup-link a { color: #0057D9; font-weight: 600; }
         .login-btn {
             width: 100%;
             padding: 14px;

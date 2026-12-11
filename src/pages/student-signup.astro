@@ -1,0 +1,98 @@
+---
+import Layout from '../components/Layout.astro';
+---
+
+<Layout title="Student Sign Up" description="Create your SYSTIM student account">
+    <main class="auth-layout">
+        <section class="brand-panel" aria-label="SYSTIM information">
+            <img src="/image.png" alt="SYSTIM logo">
+            <p class="eyebrow">Student portal</p>
+            <h1>Make your voice part of a better school.</h1>
+            <p>Submit concerns, share suggestions, and follow updates from one clear place.</p>
+        </section>
+        <section class="auth-panel">
+            <div class="auth-card">
+                <a class="back-link" href="/">← Back to home</a>
+                <p class="eyebrow">Get started</p>
+                <h2>Create your account</h2>
+                <p class="intro">Use your student details to register for SYSTIM.</p>
+                <form id="studentSignupForm">
+                    <div class="field"><label for="signupName">Full name</label><input id="signupName" name="name" type="text" autocomplete="name" maxlength="120" required></div>
+                    <div class="field"><label for="signupStudentId">Student ID</label><input id="signupStudentId" name="studentId" type="text" maxlength="40" required></div>
+                    <div class="field"><label for="signupEmail">Student email</label><input id="signupEmail" name="email" type="email" autocomplete="email" required></div>
+                    <div class="field"><label for="signupPassword">Password</label><input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="8" required><small>Use at least 8 characters.</small></div>
+                    <p id="signupMessage" class="signup-message" role="status" aria-live="polite"></p>
+                    <button class="submit-button" type="submit">Create student account <span aria-hidden="true">→</span></button>
+                </form>
+                <p class="account-link">Already registered? <a href="/student-login">Sign in</a></p>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        import { signUpStudent } from '../lib/supabase.js';
+
+        const signupForm = document.getElementById('studentSignupForm');
+        const signupMessage = document.getElementById('signupMessage');
+        const submitButton = signupForm.querySelector('button[type="submit"]');
+
+        signupForm.addEventListener('submit', async (event) => {
+            event.preventDefault();
+            signupMessage.textContent = '';
+            submitButton.disabled = true;
+            try {
+                const result = await signUpStudent({
+                    name: document.getElementById('signupName').value.trim(),
+                    studentId: document.getElementById('signupStudentId').value.trim(),
+                    email: document.getElementById('signupEmail').value.trim().toLowerCase(),
+                    password: document.getElementById('signupPassword').value
+                });
+
+                if (!result.session) {
+                    signupForm.reset();
+                    signupMessage.textContent = 'Account created. Check your inbox for the verification email, then sign in.';
+                    signupMessage.classList.add('success');
+                    return;
+                }
+
+                window.showToast('Account created. Welcome to SYSTIM!', 'success');
+                window.location.href = '/student-dashboard';
+            } catch (error) {
+                signupMessage.textContent = error.message || 'Could not create the account. Please try again.';
+                signupMessage.classList.remove('success');
+            } finally {
+                submitButton.disabled = false;
+            }
+        });
+    </script>
+
+    <style is:global>
+        .auth-layout { display: grid; grid-template-columns: minmax(300px, .9fr) 1.1fr; min-height: 100vh; }
+        .brand-panel { display: flex; flex-direction: column; justify-content: center; padding: clamp(32px, 7vw, 96px); color: white; background: radial-gradient(circle at 12% 5%, rgba(255,255,255,.17), transparent 32%), linear-gradient(145deg, #075bd8, #123b85 78%); }
+        .brand-panel img { width: 72px; height: 72px; margin-bottom: 32px; padding: 5px; border-radius: 22px; background: white; object-fit: contain; }
+        .brand-panel .eyebrow, .auth-card .eyebrow { margin: 0 0 12px; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .brand-panel .eyebrow { color: #bfdbfe; }
+        .brand-panel h1 { max-width: 520px; margin: 0 0 18px; font-size: clamp(34px, 4vw, 54px); line-height: 1.08; letter-spacing: -.04em; }
+        .brand-panel > p:last-child { max-width: 440px; color: rgba(255,255,255,.78); font-size: 16px; line-height: 1.7; }
+        .auth-panel { display: grid; place-items: center; padding: 36px 24px; background: #f5f8ff; }
+        .auth-card { width: min(100%, 480px); padding: clamp(26px, 4vw, 42px); border: 1px solid #e1e9f4; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 24px 70px rgba(20,54,112,.1); }
+        .back-link { display: inline-block; margin-bottom: 34px; color: #64748b; font-size: 13px; text-decoration: none; }
+        .back-link:hover, .account-link a:hover { color: #003fa5; }
+        .auth-card h2 { margin: 0 0 8px; color: #123d86; font-size: 30px; letter-spacing: -.03em; }
+        .intro { margin: 0 0 26px; color: #64748b; font-size: 14px; }
+        .field { display: grid; gap: 8px; margin-bottom: 18px; }
+        .field label { color: #334155; font-size: 13px; font-weight: 600; }
+        .field input { width: 100%; min-height: 48px; padding: 12px 14px; border: 1px solid #d7e0ec; border-radius: 11px; background: #fbfdff; color: #17243b; font-size: 14px; }
+        .field input:focus { border-color: #3676e8; outline: 3px solid rgba(54,118,232,.14); }
+        .field small { color: #748198; font-size: 12px; }
+        .submit-button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 50px; margin-top: 4px; padding: 0 18px; border: 0; border-radius: 12px; color: white; background: linear-gradient(100deg, #1761db, #1245b8); box-shadow: 0 10px 22px rgba(23,97,219,.2); font-size: 14px; font-weight: 600; cursor: pointer; transition: transform .2s, box-shadow .2s; }
+        .submit-button:hover { transform: translateY(-2px); box-shadow: 0 14px 28px rgba(23,97,219,.28); }
+        .submit-button:disabled { opacity: .65; cursor: wait; transform: none; }
+        .signup-message { min-height: 20px; margin: 0 0 10px; color: #b91c1c; font-size: 13px; line-height: 1.55; }
+        .signup-message.success { color: #08765c; }
+        .account-link { margin: 22px 0 0; color: #64748b; text-align: center; font-size: 13px; }
+        .account-link a { color: #1758c4; font-weight: 700; text-decoration: none; }
+        @media (max-width: 820px) { .auth-layout { grid-template-columns: 1fr; } .brand-panel { padding: 32px 28px 28px; } .brand-panel img { width: 54px; height: 54px; margin-bottom: 18px; border-radius: 16px; } .brand-panel h1 { max-width: 640px; font-size: clamp(30px, 8vw, 42px); } .brand-panel > p:last-child { font-size: 14px; } .auth-panel { padding: 24px 16px 40px; } .back-link { margin-bottom: 24px; } }
+        @media (prefers-reduced-motion: reduce) { .submit-button { transition: none; } }
+    </style>
+</Layout>
