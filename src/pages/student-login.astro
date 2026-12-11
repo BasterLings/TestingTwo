@@ -16,26 +16,23 @@ import Layout from '../components/Layout.astro';
                 <h2>Welcome Back 👋</h2>
                 <p>Student Portal Login</p>
 
-                <form id="studentLoginForm">
-                    <div class="input-group">
-                        <label for="email">Student email</label>
-                        <input type="email" id="email" placeholder="you@school.edu" autocomplete="username" required>
-                    </div>
+                <div class="input-group">
+                    <input type="email" id="email" placeholder="📧 Student Email" required>
+                </div>
 
-                    <div class="input-group password-group">
-                        <label for="password">Password</label>
-                        <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
-                        <button class="toggle-password" type="button" aria-label="Show password" aria-pressed="false">👁️</button>
-                    </div>
+                <div class="input-group password-group">
+                    <input type="password" id="password" placeholder="🔒 Password" required>
+                    <span class="toggle-password" onclick="togglePassword()">👁️</span>
+                </div>
 
-                    <div class="remember">
-                        <label><input type="checkbox" id="rememberMe"> Remember Me</label>
-                        <a href="#" id="forgotPassword">Forgot Password?</a>
-                    </div>
+                <div class="remember">
+                    <label>
+                        <input type="checkbox"> Remember Me
+                    </label>
+                    <a href="#">Forgot Password?</a>
+                </div>
 
-                    <p id="loginMessage" class="login-message" role="status" aria-live="polite"></p>
-                    <button class="login-btn" type="submit">Login</button>
-                </form>
+                <button class="login-btn" onclick="loginStudent()">Login</button>
 
                 <div class="links">
                     <a href="/">← Back to Home</a>
@@ -48,58 +45,92 @@ import Layout from '../components/Layout.astro';
         // @ts-nocheck
         import { supabase } from '../lib/supabase.js';
 
-        const loginForm = document.getElementById('studentLoginForm');
-        const loginButton = loginForm.querySelector('.login-btn');
-        const loginMessage = document.getElementById('loginMessage');
-
         function togglePassword() {
             const password = document.getElementById("password");
             const icon = document.querySelector(".toggle-password");
-            const isVisible = password.type === "password";
-            password.type = isVisible ? "text" : "password";
-            icon.innerHTML = isVisible ? "🙈" : "👁️";
-            icon.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
-            icon.setAttribute('aria-pressed', String(isVisible));
+            if (password.type === "password") {
+                password.type = "text";
+                icon.innerHTML = "🙈";
+            } else {
+                password.type = "password";
+                icon.innerHTML = "👁️";
+            }
         }
 
-        loginForm.addEventListener('submit', async (event) => {
-            event.preventDefault();
-            loginMessage.textContent = '';
-            loginMessage.classList.remove('error', 'success');
-            loginButton.disabled = true;
+        async function loginStudent() {
             const email = document.getElementById("email").value.trim().toLowerCase();
             const password = document.getElementById("password").value;
 
-            try {
-                const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-                if (error) throw error;
-
-                await supabase.from("profiles")
-                    .update({ last_login: new Date().toISOString() })
-                    .eq("id", data.user.id);
-
-                window.location.href = "/student-dashboard";
-            } catch (error) {
-                loginMessage.textContent = error.message || 'Unable to sign in. Please try again.';
-                loginMessage.classList.add('error');
-                loginButton.disabled = false;
-            }
-        });
-
-        document.querySelector('.toggle-password').addEventListener('click', togglePassword);
-
-        document.getElementById('forgotPassword').addEventListener('click', async (event) => {
-            event.preventDefault();
-            const email = document.getElementById('email').value.trim().toLowerCase();
-            if (!email) {
-                loginMessage.textContent = 'Enter your student email first, then choose Forgot Password.';
-                loginMessage.classList.add('error');
+            if (email === "") {
+                alert("Please enter your student email.");
                 return;
             }
-            const { error } = await supabase.auth.resetPasswordForEmail(email);
-            loginMessage.textContent = error ? error.message : 'If an account exists for that email, a password reset link has been sent.';
-            loginMessage.classList.add(error ? 'error' : 'success');
-        });
+            if (password === "") {
+                alert("Please enter your password.");
+                return;
+            }
+
+            const { data, error } = await supabase.auth.signInWithPassword({ email, password });
+
+            if (error) {
+                // Wrong password, or no account yet → offer to create one
+                if (error.message.toLowerCase().includes("invalid login credentials")) {
+                    if (confirm("Wrong email or password, or you don't have an account yet.\n\nPress OK to create a new account with this email.")) {
+                        await signUpStudent(email, password);
+                    }
+                } else {
+                    alert(error.message);
+                }
+                return;
+            }
+
+            // Remember when they last logged in (shown on the admin Students page)
+            await supabase.from("profiles")
+                .update({ last_login: new Date().toISOString() })
+                .eq("id", data.user.id);
+
+            alert("Login successful!");
+            window.location.href = "/student-dashboard";
+        }
+
+        async function signUpStudent(email, password) {
+            if (password.length < 6) {
+                alert("Password must be at least 6 characters.");
+                return;
+            }
+            const name = prompt("Enter your full name:");
+            if (!name) return;
+            const studentId = prompt("Enter your student ID number:");
+            if (!studentId) return;
+
+            const { data, error } = await supabase.auth.signUp({
+                email,
+                password,
+                options: { data: { name: name.trim(), student_id: studentId.trim() } }
+            });
+
+            if (error) {
+                alert(error.message);
+                return;
+            }
+
+            if (!data.session) {
+                // Supabase is set to require email confirmation
+                alert("Account created! Check your email and click the confirmation link, then log in.");
+                return;
+            }
+
+            await supabase.from("profiles")
+                .update({ last_login: new Date().toISOString() })
+                .eq("id", data.user.id);
+
+            alert("Account created! Welcome to SYSTIM.");
+            window.location.href = "/student-dashboard";
+        }
+
+        // Let onclick="..." in the HTML find these functions
+        window.togglePassword = togglePassword;
+        window.loginStudent = loginStudent;
     </script>
 
     <style is:global>
@@ -138,7 +169,6 @@ import Layout from '../components/Layout.astro';
         .login-box h2 { font-size: 28px; font-weight: 700; color: #075bd8; margin-bottom: 4px; }
         .login-box > p { color: #64748b; margin-bottom: 30px; }
         .input-group { position: relative; margin-bottom: 20px; }
-        .input-group label { display: block; margin-bottom: 7px; color: #334155; font-size: 13px; font-weight: 500; }
         .input-group input {
             width: 100%;
             padding: 14px 16px;
@@ -157,12 +187,11 @@ import Layout from '../components/Layout.astro';
         .toggle-password {
             position: absolute;
             right: 16px;
-            top: 34px;
+            top: 50%;
+            transform: translateY(-50%);
             cursor: pointer;
             font-size: 18px;
             user-select: none;
-            border: 0;
-            background: transparent;
         }
         .remember {
             display: flex;
@@ -188,10 +217,6 @@ import Layout from '../components/Layout.astro';
             transition: background 0.2s;
         }
         .login-btn:hover { background: #003FA5; }
-        .login-btn:disabled { opacity: .65; cursor: wait; }
-        .login-message { min-height: 20px; margin: 0 0 12px; font-size: 13px; line-height: 1.5; }
-        .login-message.error { color: #b91c1c; }
-        .login-message.success { color: #15803d; }
         .links { margin-top: 20px; text-align: center; }
         .links a { color: #64748b; text-decoration: none; font-size: 14px; }
         .links a:hover { color: #075bd8; }
