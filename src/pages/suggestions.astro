@@ -141,4 +141,15 @@ import NotificationBell from '../components/NotificationBell.astro';
     .form-message { min-height: 20px; color: #b91c1c; font-size: 14px; }
     .form-message.success { color: #15803d; }
     @media (max-width: 900px) { .suggestion-layout { grid-template-columns: 1fr; margin-top: 20px; padding: 0 20px 32px; } .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; } .suggestion-sidebar { padding: 18px; } }
+    @media (max-width: 600px) {
+        .suggestion-layout { gap: 14px; margin-top: 14px; padding: 0 14px 24px; }
+        .suggestion-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 16px; }
+        .suggestion-sidebar h2, .suggestion-sidebar > p, .privacy-note { grid-column: 1 / -1; }
+        .suggestion-sidebar > p { margin-bottom: 8px; }
+        .sidebar-link { min-height: 44px; justify-content: center; gap: 7px; margin: 0; padding: 10px 8px; border: 1px solid #e2e8f0; border-radius: 999px; background: #f8fafc; font-size: 12px; text-align: center; }
+        .sidebar-link.active { border-color: #d5e2ff; background: #eff6ff; }
+        .privacy-note { margin-top: 8px; }
+        .suggestion-card { padding: 20px 16px; }
+        .suggestion-card button { justify-self: stretch; justify-content: center; }
+    }
 </style>

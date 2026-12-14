@@ -152,9 +152,17 @@
     }
 
     .mobile-menu-toggle, .sidebar-backdrop { display: none; }
+    body.menu-open { overflow: hidden; }
 
     @media(max-width: 900px) {
         .sidebar {
+            width: min(86vw, 320px);
+            height: 100vh;
+            height: 100dvh;
+            min-height: 0;
+            overflow-y: auto;
+            overscroll-behavior: contain;
+            touch-action: pan-y;
             transform: translateX(-100%);
             box-shadow: 18px 0 50px rgba(15,23,42,.22);
         }
@@ -164,10 +172,15 @@
         .main-content {
             margin-left: 0;
         }
-        .mobile-menu-toggle { position: fixed; z-index: 105; top: 14px; left: 14px; display: inline-flex; align-items: center; gap: 9px; padding: 11px 14px; border: 1px solid rgba(15,23,42,.08); border-radius: 999px; color: #123d86; background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(15,23,42,.12); font: 600 13px 'Poppins', sans-serif; cursor: pointer; backdrop-filter: blur(12px); }
-        .sidebar-backdrop.show { position: fixed; inset: 0; z-index: 108; display: block; width: 100%; height: 100%; border: 0; background: rgba(8,18,42,.42); backdrop-filter: blur(3px); }
+        .mobile-menu-toggle { position: fixed; z-index: 105; top: calc(12px + env(safe-area-inset-top)); left: calc(12px + env(safe-area-inset-left)); display: inline-flex; align-items: center; gap: 9px; min-height: 44px; padding: 10px 15px; border: 1px solid rgba(15,23,42,.08); border-radius: 999px; color: #123d86; background: rgba(255,255,255,.94); box-shadow: 0 8px 24px rgba(15,23,42,.12); font: 600 13px 'Poppins', sans-serif; cursor: pointer; backdrop-filter: blur(12px); touch-action: manipulation; transition: left .25s ease, right .25s ease, box-shadow .2s ease; }
+        body.menu-open .mobile-menu-toggle { z-index: 111; left: auto; right: calc(14px + env(safe-area-inset-right)); }
+        .sidebar-backdrop.show { position: fixed; inset: 0; z-index: 108; display: block; width: 100%; height: 100%; border: 0; background: rgba(8,18,42,.42); backdrop-filter: blur(3px); overscroll-behavior: contain; }
         .sidebar.open { z-index: 110; }
-        .main-content .topbar { padding-top: 70px; }
+        .main-content .topbar { padding-top: calc(72px + env(safe-area-inset-top)); }
+    }
+    @media(max-width: 480px) {
+        .sidebar { width: min(88vw, 340px); }
+        .sidebar .logo { padding-top: calc(24px + env(safe-area-inset-top)); }
     }
 </style>
 
@@ -212,6 +225,8 @@
         backdrop.classList.remove('show');
         menuToggle.setAttribute('aria-expanded', 'false');
         menuToggle.setAttribute('aria-label', 'Open administrator menu');
+        menuToggle.querySelector('span').textContent = 'Menu';
+        menuToggle.querySelector('i').classList.replace('fa-xmark', 'fa-bars');
         document.body.classList.remove('menu-open');
     };
     menuToggle.addEventListener('click', () => {
@@ -219,6 +234,9 @@
         backdrop.classList.toggle('show', isOpen);
         menuToggle.setAttribute('aria-expanded', String(isOpen));
         menuToggle.setAttribute('aria-label', isOpen ? 'Close administrator menu' : 'Open administrator menu');
+        menuToggle.querySelector('span').textContent = isOpen ? 'Close' : 'Menu';
+        menuToggle.querySelector('i').classList.toggle('fa-bars', !isOpen);
+        menuToggle.querySelector('i').classList.toggle('fa-xmark', isOpen);
         document.body.classList.toggle('menu-open', isOpen);
     });
     backdrop.addEventListener('click', closeMenu);

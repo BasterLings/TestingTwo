@@ -24,11 +24,13 @@ const { title, description = "SYSTIM - Smart School Transparency & Information M
             padding: 0;
             box-sizing: border-box;
         }
+        html { min-width: 320px; scroll-behavior: smooth; }
         body {
             font-family: 'Poppins', sans-serif;
             background: radial-gradient(ellipse at 82% -10%, rgba(198,219,255,.5), transparent 37%), #f5f8ff;
             color: #17243b;
             -webkit-font-smoothing: antialiased;
+            overflow-x: clip;
         }
         button, input, select, textarea { font: inherit; }
         button, a, summary { -webkit-tap-highlight-color: transparent; }
@@ -37,9 +39,26 @@ const { title, description = "SYSTIM - Smart School Transparency & Information M
         .submission-type.concern { color: #17449b; background: #eaf1ff; border-color: #d5e2ff; }
         .submission-type.suggestion { color: #08765c; background: #e5f7ef; border-color: #c4edd9; }
         .status { border-radius: 999px; }
+        .main-content { min-width: 0; }
+        .table-container, .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; }
+        .table-container table { min-width: 640px; }
         .table-container, .filters-container, .suggestion-card, .profile-card, .settings-card { animation: systim-enter .48s cubic-bezier(.2,.75,.25,1) both; }
         @keyframes systim-enter { from { opacity: 0; transform: translateY(9px); } to { opacity: 1; transform: translateY(0); } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+        @media (max-width: 600px) {
+            .main-content .topbar { padding: calc(72px + env(safe-area-inset-top)) 18px 18px; gap: 12px; }
+            .main-content .topbar h1 { font-size: clamp(1.45rem, 7vw, 1.85rem); line-height: 1.15; }
+            .main-content .topbar p { font-size: .88rem; line-height: 1.5; }
+            .main-content .top-icons { align-self: flex-end; gap: 12px; }
+            .table-container, .table-scroll { border-radius: 12px; }
+            .table-scroll table { min-width: 720px; }
+            .filters-container { gap: 12px; }
+            input, select, textarea { font-size: 16px; }
+            button, .button, [type="submit"] { min-height: 44px; }
+            .modal-overlay { padding: 10px; }
+            .modal-container { max-height: calc(100dvh - 20px); border-radius: 14px; }
+            .modal-body { padding: 18px; }
+        }
     </style>
 </head>
 <body>
