@@ -104,6 +104,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             form.reset();
             formMessage.textContent = 'Thanks! Your suggestion has been submitted.';
             formMessage.classList.add('success');
+            window.showToast('Suggestion submitted successfully!', 'success');
+            window.setTimeout(() => { window.location.href = '/student-dashboard'; }, 900);
         } catch (error) {
             console.error(error);
             formMessage.textContent = error.message || 'Could not submit your suggestion. Please try again.';

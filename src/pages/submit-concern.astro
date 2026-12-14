@@ -203,7 +203,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 });
 
                 window.showToast("Concern submitted successfully!", 'success');
-                window.location.href = "/track-status";
+                window.setTimeout(() => { window.location.href = "/student-dashboard"; }, 900);
             } catch (err) {
                 console.error(err);
                 window.showToast("Could not submit your concern: " + err.message, 'error');
