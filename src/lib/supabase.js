@@ -31,10 +31,10 @@ export async function requireStudent() {
         return null;
     }
     const { data: profile, error } = await supabase
-        .from('profiles').select('role').eq('id', user.id).single();
-    if (error || profile?.role !== 'student') {
+        .from('profiles').select('role, is_frozen').eq('id', user.id).single();
+    if (error || profile?.role !== 'student' || profile?.is_frozen) {
         await supabase.auth.signOut();
-        window.showToast('This page is for student accounts.', 'error');
+        window.showToast(profile?.is_frozen ? 'Your account is temporarily on hold. Contact the school administrator.' : 'This page is for student accounts.', 'error');
         window.location.href = '/student-login';
         return null;
     }
@@ -62,10 +62,10 @@ export async function signInStudent(email, password) {
     if (error) throw error;
 
     const { data: profile, error: profileError } = await supabase
-        .from('profiles').select('role').eq('id', data.user.id).single();
-    if (profileError || profile?.role !== 'student') {
+        .from('profiles').select('role, is_frozen').eq('id', data.user.id).single();
+    if (profileError || profile?.role !== 'student' || profile?.is_frozen) {
         await supabase.auth.signOut();
-        throw new Error('This account is not registered as a student.');
+        throw new Error(profile?.is_frozen ? 'This account is temporarily on hold. Contact the school administrator.' : 'This account is not registered as a student.');
     }
 
     await supabase.from('profiles')
@@ -75,6 +75,7 @@ export async function signInStudent(email, password) {
 }
 
 export async function signUpStudent({ email, password, name, studentId }) {
+    await screenText([{ label: 'name', text: name }]);
     const { data, error } = await supabase.auth.signUp({
         email,
         password,
@@ -82,6 +83,12 @@ export async function signUpStudent({ email, password, name, studentId }) {
     });
     if (error) throw error;
     return data;
+}
+
+export async function screenText(items) {
+    const { data, error } = await supabase.functions.invoke('screen-text', { body: { items } });
+    if (error || data?.error) throw new Error(data?.error || error.message || 'Text screening is temporarily unavailable.');
+    if (data?.safe !== true) throw new Error('Please revise the text to remove profanity or inappropriate language.');
 }
 
 export async function fetchConcerns() {
@@ -132,7 +139,8 @@ export async function fetchStudents() {
         email: p.email || '',
         lastLoginRaw: p.last_login,
         lastLogin: p.last_login ? formatDate(p.last_login) : '',
-        status: p.last_login && (Date.now() - new Date(p.last_login)) < oneHour ? 'Logged In' : 'Active'
+        status: p.is_frozen ? 'On Hold' : p.last_login && (Date.now() - new Date(p.last_login)) < oneHour ? 'Logged In' : 'Active',
+        isFrozen: Boolean(p.is_frozen)
     }));
 }
 

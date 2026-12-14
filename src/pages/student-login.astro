@@ -1,5 +1,6 @@
 ---
 import Layout from '../components/Layout.astro';
+import Icon from '../components/Icon.astro';
 ---
 
 <Layout title="Student Login" description="SYSTIM Student Portal Login">
@@ -13,12 +14,12 @@ import Layout from '../components/Layout.astro';
         </div>
         <div class="right">
             <div class="login-box">
-                <h2>Welcome Back 👋</h2>
+                <h2>Welcome Back</h2>
                 <p>Student Portal Login</p>
 
                 <form id="studentLoginForm">
                     <div class="input-group"><label for="email">Student email</label><input type="email" id="email" placeholder="you@school.edu" autocomplete="username" required></div>
-                    <div class="input-group password-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required><button class="toggle-password" type="button" aria-label="Show password">👁️</button></div>
+                    <div class="input-group password-group"><label for="password">Password</label><input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required><button class="toggle-password" type="button" aria-label="Show password"><Icon name="eye" class="icon-visible" /><Icon name="eye-off" class="icon-hidden" /></button></div>
                     <div class="remember"><label><input type="checkbox"> Remember Me</label><button type="button" class="text-button" id="forgotPassword">Forgot Password?</button></div>
                     <button class="login-btn" type="submit">Login</button>
                 </form>
@@ -38,14 +39,11 @@ import Layout from '../components/Layout.astro';
 
         function togglePassword() {
             const password = document.getElementById("password");
-            const icon = document.querySelector(".toggle-password");
-            if (password.type === "password") {
-                password.type = "text";
-                icon.innerHTML = "🙈";
-            } else {
-                password.type = "password";
-                icon.innerHTML = "👁️";
-            }
+            const button = document.querySelector(".toggle-password");
+            const isVisible = password.type === "password";
+            password.type = isVisible ? "text" : "password";
+            button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            button.classList.toggle('is-visible', isVisible);
         }
 
         document.querySelector('.toggle-password').addEventListener('click', togglePassword);
@@ -72,7 +70,9 @@ import Layout from '../components/Layout.astro';
                 window.showToast('Enter your student email first.', 'warning');
                 return;
             }
-            const { error } = await supabase.auth.resetPasswordForEmail(email);
+            const { error } = await supabase.auth.resetPasswordForEmail(email, {
+                redirectTo: `${window.location.origin}/reset-password`
+            });
             window.showToast(error ? error.message : 'If the account exists, a password reset email is on its way.', error ? 'error' : 'success');
         });
 
@@ -136,9 +136,17 @@ import Layout from '../components/Layout.astro';
             top: 50%;
             transform: translateY(-50%);
             cursor: pointer;
-            font-size: 18px;
-            user-select: none;
+            display: grid;
+            place-items: center;
+            padding: 4px;
+            border: 0;
+            color: #64748b;
+            background: transparent;
+            cursor: pointer;
         }
+        .toggle-password .icon-hidden { display: none; }
+        .toggle-password.is-visible .icon-visible { display: none; }
+        .toggle-password.is-visible .icon-hidden { display: block; }
         .remember {
             display: flex;
             justify-content: space-between;

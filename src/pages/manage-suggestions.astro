@@ -1,0 +1,123 @@
+---
+import Layout from '../components/Layout.astro';
+import AdminSidebar from '../components/AdminSidebar.astro';
+import NotificationBell from '../components/NotificationBell.astro';
+---
+
+<Layout title="Manage Suggestions" description="Review student suggestions">
+    <AdminSidebar />
+    <main class="main-content">
+        <header class="topbar">
+            <div><h1>Suggestions</h1><p>Review student ideas and update their status.</p></div>
+            <div class="top-icons"><NotificationBell /><img src="/image.png" alt="Profile"></div>
+        </header>
+        <section class="suggestions-panel">
+            <div class="panel-heading"><h2>Student suggestions</h2><span id="suggestionCount">Loading…</span></div>
+            <div class="suggestion-filters">
+                <label for="searchSuggestions">Search suggestions</label>
+                <input id="searchSuggestions" type="search" placeholder="Search title, category, or student">
+            </div>
+            <div class="table-scroll">
+                <table>
+                    <thead><tr><th>Student</th><th>Category</th><th>Suggestion</th><th>Details</th><th>Submitted</th><th>Status</th></tr></thead>
+                    <tbody id="suggestionRows"></tbody>
+                </table>
+            </div>
+            <p id="suggestionEmpty" class="empty-state" hidden>No suggestions match your search.</p>
+        </section>
+    </main>
+</Layout>
+
+<script>
+    import { supabase, requireAdmin, fetchConcerns, sendNotification, onRefresh } from '../lib/supabase.js';
+
+    let suggestions = [];
+    const rows = document.getElementById('suggestionRows');
+    const count = document.getElementById('suggestionCount');
+    const empty = document.getElementById('suggestionEmpty');
+    const search = document.getElementById('searchSuggestions');
+
+    async function loadSuggestions() {
+        if (!(await requireAdmin())) return;
+        suggestions = (await fetchConcerns()).filter(item => item.submissionType === 'suggestion');
+        renderSuggestions();
+    }
+
+    function renderSuggestions() {
+        const term = search.value.trim().toLowerCase();
+        const filtered = suggestions.filter(item => `${item.subject} ${item.category} ${item.studentName} ${item.details}`.toLowerCase().includes(term));
+        rows.replaceChildren();
+        count.textContent = `${filtered.length} suggestion${filtered.length === 1 ? '' : 's'}`;
+        empty.hidden = filtered.length !== 0;
+
+        filtered.forEach(item => {
+            const row = document.createElement('tr');
+            [item.studentName, item.category, item.subject.replace(/^\[Suggestion\]\s*/, ''), item.details, item.date].forEach(value => {
+                const cell = document.createElement('td');
+                cell.textContent = value || '';
+                row.appendChild(cell);
+            });
+
+            const statusCell = document.createElement('td');
+            const status = document.createElement('select');
+            status.setAttribute('aria-label', `Status for ${item.subject}`);
+            ['Pending', 'In Review', 'Resolved'].forEach(value => {
+                const option = document.createElement('option');
+                option.value = value;
+                option.textContent = value;
+                option.selected = item.status === value;
+                status.appendChild(option);
+            });
+            status.addEventListener('change', () => updateStatus(item, status.value));
+            statusCell.appendChild(status);
+            row.appendChild(statusCell);
+            rows.appendChild(row);
+        });
+    }
+
+    async function updateStatus(item, status) {
+        const { error } = await supabase.from('concerns').update({ status, updated_at: new Date().toISOString() }).eq('id', item.id);
+        if (error) {
+            window.showToast(`Could not update suggestion: ${error.message}`, 'error');
+            renderSuggestions();
+            return;
+        }
+        item.status = status;
+        await sendNotification({
+            recipientId: item.userId,
+            concernId: item.id,
+            type: status === 'Resolved' ? 'completed' : status === 'In Review' ? 'review' : 'pending',
+            title: 'Suggestion status updated',
+            message: `Your suggestion "${item.subject.replace(/^\[Suggestion\]\s*/, '')}" is now ${status.toLowerCase()}.`
+        });
+        window.showToast('Suggestion status updated.', 'success');
+    }
+
+    search.addEventListener('input', renderSuggestions);
+    onRefresh(loadSuggestions);
+    loadSuggestions();
+</script>
+
+<style is:global>
+    .topbar { display:flex; justify-content:space-between; align-items:flex-start; padding:24px 30px; background:#fff; border-bottom:1px solid #e2e8f0; }
+    .topbar h1 { color:#0057d9; font-size:28px; margin-bottom:4px; }
+    .topbar p { color:#64748b; }
+    .top-icons { display:flex; align-items:center; gap:16px; }
+    .top-icons img { width:40px; height:40px; border-radius:50%; }
+    .suggestions-panel { margin:28px 30px; padding:24px; border:1px solid #e2e8f0; border-radius:18px; background:#fff; box-shadow:0 12px 32px rgba(20,54,112,.06); }
+    .panel-heading { display:flex; justify-content:space-between; gap:16px; align-items:center; margin-bottom:20px; }
+    .panel-heading h2 { color:#123d86; font-size:19px; }
+    .panel-heading span { color:#64748b; font-size:13px; }
+    .suggestion-filters { max-width:460px; margin-bottom:20px; }
+    .suggestion-filters label { display:block; margin-bottom:7px; color:#334155; font-size:13px; font-weight:600; }
+    .suggestion-filters input, .suggestions-panel select { width:100%; min-height:42px; padding:9px 12px; border:1px solid #d7e0ec; border-radius:9px; background:#fff; }
+    .table-scroll { overflow-x:auto; }
+    .suggestions-panel table { width:100%; border-collapse:collapse; }
+    .suggestions-panel th, .suggestions-panel td { padding:13px 12px; border-bottom:1px solid #edf1f6; text-align:left; vertical-align:top; }
+    .suggestions-panel th { color:#64748b; background:#f6f8fc; font-size:12px; }
+    .suggestions-panel td { color:#334155; font-size:13px; }
+    .suggestions-panel td:nth-child(4) { min-width:240px; max-width:400px; white-space:pre-wrap; }
+    .suggestions-panel select { min-width:120px; }
+    .suggestions-panel .empty-state { padding:28px; color:#64748b; text-align:center; }
+    @media(max-width:900px) { .main-content .topbar { padding:70px 20px 18px; flex-direction:row; } .suggestions-panel { margin:18px 16px; padding:18px; } }
+</style>

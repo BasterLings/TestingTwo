@@ -58,7 +58,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 </Layout>
 
 <script>
-    import { supabase, requireStudent, sendNotification } from '../lib/supabase.js';
+    import { supabase, requireStudent, sendNotification, screenText } from '../lib/supabase.js';
 
     const form = document.getElementById('suggestionForm');
     const submitButton = document.getElementById('submitButton');
@@ -81,6 +81,10 @@ import NotificationBell from '../components/NotificationBell.astro';
         const details = document.getElementById('details').value.trim();
 
         try {
+            await screenText([
+                { label: 'suggestion title', text: subject },
+                { label: 'suggestion details', text: details }
+            ]);
             const { data: suggestion, error } = await supabase.from('concerns').insert({
                 submission_type: 'suggestion',
                 category,
@@ -102,7 +106,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             formMessage.classList.add('success');
         } catch (error) {
             console.error(error);
-            formMessage.textContent = 'Could not submit your suggestion. Please try again.';
+            formMessage.textContent = error.message || 'Could not submit your suggestion. Please try again.';
             formMessage.classList.remove('success');
         } finally {
             submitButton.disabled = false;

@@ -69,7 +69,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase, requireStudent, sendNotification } from '../lib/supabase.js';
+        import { supabase, requireStudent, sendNotification, screenText } from '../lib/supabase.js';
 
         const photoUpload = document.getElementById("photoUpload");
         const uploadPlaceholder = document.getElementById("uploadPlaceholder");
@@ -141,6 +141,20 @@ import NotificationBell from '../components/NotificationBell.astro';
             return data.publicUrl;
         }
 
+        async function screenPhoto(file) {
+            const base64 = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(String(reader.result).split(',')[1]);
+                reader.onerror = () => reject(new Error('Could not read the image for screening.'));
+                reader.readAsDataURL(file);
+            });
+            const { data, error } = await supabase.functions.invoke('screen-image', {
+                body: { mimeType: file.type, data: base64 }
+            });
+            if (error || data?.error) throw new Error(data?.error || error.message);
+            if (!data?.safe) throw new Error('This photo may not be appropriate for the school portal. Please choose another image.');
+        }
+
         // Form submission
         document.getElementById("concernForm").addEventListener("submit", async function(e) {
             e.preventDefault();
@@ -161,8 +175,13 @@ import NotificationBell from '../components/NotificationBell.astro';
             submitBtn.disabled = true;
 
             try {
+                await screenText([
+                    { label: 'concern title', text: subject },
+                    { label: 'concern details', text: details }
+                ]);
                 let photoUrl = null;
                 if (selectedFile) {
+                    await screenPhoto(selectedFile);
                     photoUrl = await uploadPhoto(user.id, selectedFile);
                 }
 

@@ -24,6 +24,12 @@
                 Manage Concerns
             </a>
         </li>
+        <li class="nav-item" data-page="manage-suggestions">
+            <a href="/manage-suggestions">
+                <i class="fas fa-lightbulb"></i>
+                Suggestions
+            </a>
+        </li>
         <li class="nav-item" data-page="students">
             <a href="/students">
                 <i class="fas fa-users"></i>
@@ -180,6 +186,8 @@
         if (page === 'admin-dashboard' && (currentPath === '/admin-dashboard/' || currentPath === '/admin-dashboard')) {
             isActive = true;
         } else if (page === 'manage-concerns' && (currentPath === '/manage-concerns/' || currentPath === '/manage-concerns')) {
+            isActive = true;
+        } else if (page === 'manage-suggestions' && (currentPath === '/manage-suggestions/' || currentPath === '/manage-suggestions')) {
             isActive = true;
         } else if (page === 'students' && (currentPath === '/students/' || currentPath === '/students')) {
             isActive = true;

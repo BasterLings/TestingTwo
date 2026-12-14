@@ -31,6 +31,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                     <option value="">All Status</option>
                     <option value="Logged In">Logged In</option>
                     <option value="Active">Active</option>
+                    <option value="On Hold">On Hold</option>
                 </select>
             </div>
             <div class="filter-group">
@@ -60,6 +61,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                         <th>Last Login</th>
                         <th>Concerns</th>
                         <th>Status</th>
+                        <th>Account</th>
                         <th>Action</th>
                     </tr>
                 </thead>
@@ -74,7 +76,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <script>
         // @ts-nocheck
-        import { requireAdmin, fetchStudents, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
+        import { supabase, requireAdmin, fetchStudents, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
 
         let allStudents = [];
         let allConcerns = [];
@@ -115,6 +117,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                 let statusClass = "";
                 let statusText = student.status || "Active";
                 if (statusText === "Logged In") statusClass = "status-logged";
+                else if (statusText === "On Hold") statusClass = "status-held";
                 else if (statusText === "Active") statusClass = "status-active";
 
                 let row = document.createElement("tr");
@@ -140,6 +143,13 @@ import NotificationBell from '../components/NotificationBell.astro';
                     row.appendChild(cell);
                 });
 
+                const accountCell = document.createElement('td');
+                const accountState = document.createElement('span');
+                accountState.className = student.isFrozen ? 'status-badge status-held' : 'status-badge status-active';
+                accountState.textContent = student.isFrozen ? 'On hold' : 'Available';
+                accountCell.appendChild(accountState);
+                row.appendChild(accountCell);
+
                 let actionCell = document.createElement("td");
                 let button = document.createElement("button");
                 button.textContent = "View";
@@ -147,10 +157,35 @@ import NotificationBell from '../components/NotificationBell.astro';
                     viewStudentDetails(student);
                 });
                 actionCell.appendChild(button);
+
+                const holdButton = document.createElement('button');
+                holdButton.className = student.isFrozen ? 'account-hold held' : 'account-hold';
+                holdButton.textContent = student.isFrozen ? 'Release hold' : 'Place on hold';
+                holdButton.addEventListener('click', () => changeAccountHold(student));
+                actionCell.appendChild(holdButton);
                 row.appendChild(actionCell);
 
                 table.appendChild(row);
             });
+        }
+
+        async function changeAccountHold(student) {
+            const hold = !student.isFrozen;
+            if (!confirm(hold ? `Place ${student.name} on hold? They will lose access to their account.` : `Release the account hold for ${student.name}?`)) return;
+
+            const reason = hold ? prompt('Enter a brief reason for the account hold:') : '';
+            if (hold && reason === null) return;
+
+            const { data, error } = await supabase.functions.invoke('admin-account-hold', {
+                body: { userId: student.id, hold, reason: reason?.trim() || '' }
+            });
+            if (error || data?.error) {
+                window.showToast(data?.error || error?.message || 'Could not update the account hold.', 'error');
+                return;
+            }
+
+            window.showToast(hold ? 'Student account placed on hold.' : 'Student account access restored.', 'success');
+            await loadStudents();
         }
 
         function viewStudentDetails(student) {
@@ -352,6 +387,11 @@ import NotificationBell from '../components/NotificationBell.astro';
         .status-badge { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .status-badge.status-logged { background: #dcfce7; color: #166534; }
         .status-badge.status-active { background: #e0e7ff; color: #3730a3; }
+        .status-badge.status-held { background: #fff1f2; color: #b42332; }
+        .account-hold { margin-left: 8px; color: #a5212f; background: #fff1f2; }
+        .account-hold:hover { color: white; background: #b42332; }
+        .account-hold.held { color: #166534; background: #dcfce7; }
+        .account-hold.held:hover { color: white; background: #15803d; }
         button { background: #0057D9; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; }
         button:hover { background: #003FA5; }
 

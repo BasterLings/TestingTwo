@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
+import Icon from '../components/Icon.astro';
 ---
 
 <Layout title="My Profile" description="SYSTIM Student Profile">
@@ -73,7 +74,7 @@ import NotificationBell from '../components/NotificationBell.astro';
                             <label>Password (leave blank to keep current)</label>
                             <div class="password-group">
                                 <input type="password" id="password" placeholder="••••••••">
-                                <span class="toggle-password" onclick="togglePassword()">👁️</span>
+                                <button class="toggle-password" type="button" aria-label="Show password" onclick="togglePassword()"><Icon name="eye" class="icon-visible" /><Icon name="eye-off" class="icon-hidden" /></button>
                             </div>
                         </div>
                     </div>
@@ -81,14 +82,8 @@ import NotificationBell from '../components/NotificationBell.astro';
                         <i class="fas fa-save"></i> Save Changes
                     </button>
                 </form>
-            </div>
-
-            <!-- DANGER ZONE -->
-            <div class="danger-card">
-                <h3><i class="fas fa-exclamation-triangle"></i> Danger Zone</h3>
-                <p>These actions are irreversible. Please proceed with caution.</p>
-                <button type="button" class="danger-btn" onclick="logout()">
-                    <i class="fas fa-right-from-bracket"></i> Logout
+                <button type="button" class="logout-btn" onclick="logout()">
+                    <Icon name="log-out" /> Log out
                 </button>
             </div>
         </div>
@@ -96,7 +91,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase, requireStudent, fetchConcerns, formatDate, onRefresh } from '../lib/supabase.js';
+        import { supabase, requireStudent, fetchConcerns, formatDate, onRefresh, screenText } from '../lib/supabase.js';
 
         let currentUser = null;
 
@@ -125,14 +120,11 @@ import NotificationBell from '../components/NotificationBell.astro';
 
         function togglePassword() {
             const password = document.getElementById("password");
-            const icon = document.querySelector(".settings-card .toggle-password");
-            if (password.type === "password") {
-                password.type = "text";
-                icon.innerHTML = "🙈";
-            } else {
-                password.type = "password";
-                icon.innerHTML = "👁️";
-            }
+            const button = document.querySelector(".settings-card .toggle-password");
+            const isVisible = password.type === "password";
+            password.type = isVisible ? "text" : "password";
+            button.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            button.classList.toggle('is-visible', isVisible);
         }
 
         document.getElementById("profileForm").addEventListener("submit", async function(e) {
@@ -145,6 +137,13 @@ import NotificationBell from '../components/NotificationBell.astro';
 
             if (!name || !email) {
                 window.showToast("Name and email are required.", 'warning');
+                return;
+            }
+
+            try {
+                await screenText([{ label: 'name', text: name }]);
+            } catch (error) {
+                window.showToast(error.message, 'error');
                 return;
             }
 
@@ -188,10 +187,13 @@ import NotificationBell from '../components/NotificationBell.astro';
         });
 
         async function logout() {
-            if (confirm("Are you sure you want to logout?")) {
-                await supabase.auth.signOut();
-                window.location.href = "/student-login";
+            const { error } = await supabase.auth.signOut();
+            if (error) {
+                window.showToast('Could not log out. Please try again.', 'error');
+                return;
             }
+            window.showToast('You have been logged out.', 'success');
+            window.setTimeout(() => { window.location.href = '/student-login'; }, 700);
         }
 
         // Reload stats when a notification arrives (e.g. a status change)
@@ -254,14 +256,14 @@ import NotificationBell from '../components/NotificationBell.astro';
         .stat-value { display: block; font-size: 28px; font-weight: 700; color: #0057D9; }
         .stat-label { font-size: 13px; color: #64748b; }
 
-        .settings-card, .danger-card {
+        .settings-card {
             background: white;
             border-radius: 16px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.05);
             padding: 30px;
             margin-bottom: 24px;
         }
-        .settings-card h3, .danger-card h3 {
+        .settings-card h3 {
             display: flex;
             align-items: center;
             gap: 10px;
@@ -272,8 +274,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             padding-bottom: 16px;
             border-bottom: 1px solid #e2e8f0;
         }
-        .danger-card h3 { color: #dc2626; }
-        .danger-card p { color: #64748b; margin-bottom: 20px; }
 
         .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
         .form-group { margin-bottom: 20px; }
@@ -301,9 +301,17 @@ import NotificationBell from '../components/NotificationBell.astro';
             top: 50%;
             transform: translateY(-50%);
             cursor: pointer;
-            font-size: 18px;
-            user-select: none;
+            display: grid;
+            place-items: center;
+            padding: 4px;
+            border: 0;
+            color: #64748b;
+            background: transparent;
+            cursor: pointer;
         }
+        .toggle-password .icon-hidden { display: none; }
+        .toggle-password.is-visible .icon-visible { display: none; }
+        .toggle-password.is-visible .icon-hidden { display: block; }
 
         .save-btn {
             width: 100%;
@@ -323,6 +331,8 @@ import NotificationBell from '../components/NotificationBell.astro';
             transition: background 0.2s;
         }
         .save-btn:hover { background: #003FA5; }
+        .logout-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 12px; border: 1px solid #d8e1ed; border-radius: 10px; color: #475569; background: white; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
+        .logout-btn:hover { border-color: #b9c8dc; background: #f8fafc; }
 
         .danger-btn {
             width: 100%;
@@ -348,7 +358,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             .profile-stats { grid-template-columns: repeat(2, 1fr); padding: 20px; }
             .form-row { grid-template-columns: 1fr; }
             .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
-            .settings-card, .danger-card { padding: 20px; }
+            .settings-card { padding: 20px; }
         }
     </style>
 </Layout>
