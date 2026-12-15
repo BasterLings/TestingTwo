@@ -1,5 +1,5 @@
 ---
-// Compact top-left settings button with On/Off dark mode switch for student pages
+// Compact top-right settings button with On/Off dark mode switch for student pages
 ---
 
 <div class="top-settings-wrap" id="topSettingsWrap">
@@ -43,6 +43,29 @@
     const popover = document.getElementById('topSettingsPopover');
     const toggle = document.getElementById('topDarkModeSwitch');
     const stateEl = document.getElementById('topDarkModeState');
+
+    // Move the Settings button into the header row, just before the bell.
+    // If your bell does not use .fa-bell, change the selector below.
+    (function placeNextToBell() {
+        const bellIcon = document.querySelector('.fa-bell');
+        if (!wrap || !bellIcon) return;
+
+        // the clickable element around the icon, or the icon itself
+        let target = bellIcon.closest('button, a, [role="button"]') || bellIcon;
+
+        // climb until the element sits in a row with other children
+        while (target.parentElement && target.parentElement.children.length === 1) {
+            target = target.parentElement;
+        }
+        if (target.parentElement) {
+            target.parentElement.insertBefore(wrap, target);
+        }
+    })();
+
+    try {
+        var on = localStorage.getItem('systim-student-dark-mode') === 'on';
+        document.documentElement.dataset.studentTheme = on ? 'dark' : 'light';
+    } catch (e) {}
 
     function syncSwitchUI(enabled) {
         toggle.setAttribute('aria-checked', String(enabled));
@@ -100,7 +123,8 @@
     .top-settings-wrap {
         position: relative;
         display: inline-block;
-        margin-bottom: 10px;
+        margin: 0 12px 0 0;
+        vertical-align: middle;
     }
     .top-settings-btn {
         display: inline-flex;
@@ -125,7 +149,8 @@
     .top-settings-popover {
         position: absolute;
         top: calc(100% + 8px);
-        left: 0;
+        right: 0;
+        left: auto;
         z-index: 90;
         width: 240px;
         padding: 14px;
