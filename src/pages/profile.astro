@@ -34,7 +34,7 @@ import Icon from '../components/Icon.astro';
                 <div class="profile-stats">
                     <div class="stat">
                         <span class="stat-value" id="totalConcerns">0</span>
-                        <span class="stat-label">Total Concerns</span>
+                        <span class="stat-label">Total Submissions</span>
                     </div>
                     <div class="stat">
                         <span class="stat-value" id="pendingConcerns">0</span>
@@ -57,21 +57,21 @@ import Icon from '../components/Icon.astro';
                 <form id="profileForm">
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Student ID</label>
+                            <label for="studentId">Student ID</label>
                             <input type="text" id="studentId" disabled>
                         </div>
                         <div class="form-group">
-                            <label>Name</label>
+                            <label for="name">Name</label>
                             <input type="text" id="name" required>
                         </div>
                     </div>
                     <div class="form-row">
                         <div class="form-group">
-                            <label>Email</label>
+                            <label for="email">Email</label>
                             <input type="email" id="email" required>
                         </div>
                         <div class="form-group">
-                            <label>Password (leave blank to keep current)</label>
+                            <label for="password">Password (leave blank to keep current)</label>
                             <div class="password-group">
                                 <input type="password" id="password" placeholder="••••••••">
                                 <button class="toggle-password" type="button" aria-label="Show password" onclick="togglePassword()"><Icon name="eye" class="icon-visible" /><Icon name="eye-off" class="icon-hidden" /></button>
@@ -82,16 +82,23 @@ import Icon from '../components/Icon.astro';
                         <i class="fas fa-save"></i> Save Changes
                     </button>
                 </form>
-                <button type="button" class="logout-btn" onclick="logout()">
-                    <Icon name="log-out" /> Log out
-                </button>
+
+                <div class="session-logout-box">
+                    <div class="logout-warning-note">
+                        <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                        <span>Logging out ends your current session. Save any profile edits before leaving.</span>
+                    </div>
+                    <button type="button" class="logout-btn" onclick="logout()">
+                        <Icon name="log-out" /> Log out of SYSTIM
+                    </button>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
         // @ts-nocheck
-        import { supabase, requireStudent, fetchConcerns, formatDate, onRefresh, screenText } from '../lib/supabase.js';
+        import { supabase, requireStudent, fetchConcerns, formatDate, onRefresh, screenText, clearAuthCache, queueToast } from '../lib/supabase.js';
 
         let currentUser = null;
 
@@ -99,8 +106,10 @@ import Icon from '../components/Icon.astro';
             currentUser = await requireStudent();
             if (!currentUser) return;
 
-            const { data: student } = await supabase
-                .from("profiles").select("*").eq("id", currentUser.id).single();
+            const [{ data: student }, studentConcerns] = await Promise.all([
+                supabase.from("profiles").select("*").eq("id", currentUser.id).single(),
+                fetchConcerns()
+            ]);
 
             if (student) {
                 document.getElementById("profileName").textContent = student.name || "Student";
@@ -111,8 +120,6 @@ import Icon from '../components/Icon.astro';
                 document.getElementById("lastLogin").textContent = student.last_login ? formatDate(student.last_login) : "-";
             }
 
-            // Load concern stats (students only receive their own concerns)
-            const studentConcerns = await fetchConcerns();
             document.getElementById("totalConcerns").textContent = studentConcerns.length;
             document.getElementById("pendingConcerns").textContent = studentConcerns.filter(c => c.status === "Pending").length;
             document.getElementById("resolvedConcerns").textContent = studentConcerns.filter(c => c.status === "Resolved").length;
@@ -147,7 +154,6 @@ import Icon from '../components/Icon.astro';
                 return;
             }
 
-            // Login email / password live in Supabase Auth
             const authChanges = {};
             if (email !== currentUser.email) authChanges.email = email;
             if (password) {
@@ -165,7 +171,6 @@ import Icon from '../components/Icon.astro';
                 }
             }
 
-            // Name / email shown in the app live in the profiles table
             const { error } = await supabase
                 .from("profiles")
                 .update({ name, email })
@@ -187,18 +192,28 @@ import Icon from '../components/Icon.astro';
         });
 
         async function logout() {
+            const confirmed = await window.showPopup({
+                warning: true,
+                danger: true,
+                title: 'Warning: Log out of SYSTIM?',
+                message: 'You are about to end your current session. Any unsaved profile edits will be lost, and you will need to sign in again to access your student account.',
+                confirmText: 'Yes, log out',
+                cancelText: 'Stay signed in'
+            });
+            if (!confirmed) return;
+
+            clearAuthCache();
             const { error } = await supabase.auth.signOut();
             if (error) {
                 window.showToast('Could not log out. Please try again.', 'error');
                 return;
             }
-            window.showToast('You have been logged out.', 'success');
-            window.setTimeout(() => { window.location.href = '/student-login'; }, 700);
+            queueToast('You have been logged out successfully.', 'success');
+            window.showToast('You have been logged out successfully.', 'success');
+            window.location.href = '/student-login';
         }
 
-        // Reload stats when a notification arrives (e.g. a status change)
         onRefresh(loadProfile);
-
         window.togglePassword = togglePassword;
         window.logout = logout;
 
@@ -219,11 +234,7 @@ import Icon from '../components/Icon.astro';
         .top-icons { display: flex; align-items: center; gap: 16px; }
         .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
 
-        .profile-container {
-            max-width: 800px;
-            margin: 0 auto;
-            padding: 30px;
-        }
+        .profile-container { max-width: 800px; margin: 0 auto; padding: 30px; }
 
         .profile-card {
             background: white;
@@ -246,14 +257,9 @@ import Icon from '../components/Icon.astro';
         .badge { display: inline-block; padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; }
         .student-badge { background: rgba(255,255,255,0.2); color: white; }
 
-        .profile-stats {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            padding: 24px;
-            gap: 16px;
-        }
+        .profile-stats { display: grid; grid-template-columns: repeat(4, 1fr); padding: 24px; gap: 16px; }
         .stat { text-align: center; }
-        .stat-value { display: block; font-size: 28px; font-weight: 700; color: #0057D9; }
+        .stat-value { display: block; font-size: 24px; font-weight: 700; color: #0057D9; }
         .stat-label { font-size: 13px; color: #64748b; }
 
         .settings-card {
@@ -300,7 +306,6 @@ import Icon from '../components/Icon.astro';
             right: 16px;
             top: 50%;
             transform: translateY(-50%);
-            cursor: pointer;
             display: grid;
             place-items: center;
             padding: 4px;
@@ -331,33 +336,54 @@ import Icon from '../components/Icon.astro';
             transition: background 0.2s;
         }
         .save-btn:hover { background: #003FA5; }
-        .logout-btn { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 14px; padding: 12px; border: 1px solid #d8e1ed; border-radius: 10px; color: #475569; background: white; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .2s, border-color .2s; }
-        .logout-btn:hover { border-color: #b9c8dc; background: #f8fafc; }
 
-        .danger-btn {
-            width: 100%;
-            padding: 12px;
-            border: none;
+        .session-logout-box {
+            margin-top: 22px;
+            padding-top: 18px;
+            border-top: 1px solid #e2e8f0;
+        }
+        html[data-student-theme="dark"] .session-logout-box { border-top-color: #26364d; }
+        .logout-warning-note {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding: 10px 14px;
             border-radius: 10px;
-            font-size: 15px;
-            font-weight: 500;
-            font-family: 'Poppins', sans-serif;
-            cursor: pointer;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            color: #92400e;
+            font-size: 13px;
+        }
+        html[data-student-theme="dark"] .logout-warning-note {
+            background: rgba(245, 158, 11, 0.12);
+            border-color: rgba(245, 158, 11, 0.35);
+            color: #fcd34d;
+        }
+        .logout-btn {
             display: flex;
             align-items: center;
             justify-content: center;
             gap: 10px;
-            margin-bottom: 12px;
-            transition: all 0.2s;
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #fecaca;
+            border-radius: 10px;
+            color: #b91c1c;
+            background: #fef2f2;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background .2s, border-color .2s;
         }
-        .danger-btn { background: #f1f5fb; color: #475569; }
-        .danger-btn:hover { background: #e2e8f0; color: #334155; }
+        .logout-btn:hover { border-color: #ef4444; background: #fee2e2; }
+
         @media(max-width: 900px) {
             .profile-container { padding: 20px; }
             .profile-header { flex-direction: column; text-align: center; padding: 24px; }
             .profile-stats { grid-template-columns: repeat(2, 1fr); padding: 20px; }
             .form-row { grid-template-columns: 1fr; }
-            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .topbar { padding: 16px 20px; flex-direction: row; gap: 12px; }
             .settings-card { padding: 20px; }
         }
     </style>

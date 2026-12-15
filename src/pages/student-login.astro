@@ -35,7 +35,23 @@ import Icon from '../components/Icon.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase, signInStudent } from '../lib/supabase.js';
+        import { supabase, signInStudent, getSiteOrigin, queueToast } from '../lib/supabase.js';
+
+        // Handle return from email confirmation link cleanly
+        (function handleConfirmationReturn() {
+            const hash = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+            const query = new URLSearchParams(window.location.search);
+            const errorDesc = hash.get('error_description') || query.get('error_description');
+            if (errorDesc) {
+                window.showToast(errorDesc, 'error');
+                window.history.replaceState({}, document.title, window.location.pathname);
+                return;
+            }
+            if (hash.get('type') === 'signup' || hash.get('access_token') || query.get('code')) {
+                window.showToast('Email confirmed! You can now sign in with your account.', 'success');
+                window.history.replaceState({}, document.title, window.location.pathname);
+            }
+        })();
 
         function togglePassword() {
             const password = document.getElementById("password");
@@ -52,15 +68,18 @@ import Icon from '../components/Icon.astro';
             event.preventDefault();
             const button = event.currentTarget.querySelector('button[type="submit"]');
             button.disabled = true;
+            button.textContent = 'Signing in…';
             try {
                 const email = document.getElementById('email').value.trim().toLowerCase();
                 const password = document.getElementById('password').value;
                 await signInStudent(email, password);
+                queueToast('Signed in successfully. Welcome back!', 'success');
+                window.showToast('Signed in successfully. Welcome back!', 'success');
                 window.location.href = '/student-dashboard';
             } catch (error) {
                 window.showToast(error.message || 'Could not sign in. Please try again.', 'error');
-            } finally {
                 button.disabled = false;
+                button.textContent = 'Login';
             }
         });
 
@@ -71,7 +90,7 @@ import Icon from '../components/Icon.astro';
                 return;
             }
             const { error } = await supabase.auth.resetPasswordForEmail(email, {
-                redirectTo: `${window.location.origin}/reset-password`
+                redirectTo: new URL('/reset-password', getSiteOrigin()).toString()
             });
             window.showToast(error ? error.message : 'If the account exists, a password reset email is on its way.', error ? 'error' : 'success');
         });
@@ -80,10 +99,7 @@ import Icon from '../components/Icon.astro';
     </script>
 
     <style is:global>
-        .container {
-            display: flex;
-            min-height: 100vh;
-        }
+        .container { display: flex; min-height: 100vh; }
         .left {
             flex: 1;
             background: linear-gradient(135deg, #075bd8 0%, #1e3a8a 100%);
@@ -115,9 +131,10 @@ import Icon from '../components/Icon.astro';
         .login-box h2 { font-size: 28px; font-weight: 700; color: #075bd8; margin-bottom: 4px; }
         .login-box > p { color: #64748b; margin-bottom: 30px; }
         .input-group { position: relative; margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #334155; }
         .input-group input {
             width: 100%;
-            padding: 14px 16px;
+            padding: 14px 44px 14px 16px;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
             font-size: 15px;
@@ -132,10 +149,8 @@ import Icon from '../components/Icon.astro';
         .password-group { position: relative; }
         .toggle-password {
             position: absolute;
-            right: 16px;
-            top: 50%;
-            transform: translateY(-50%);
-            cursor: pointer;
+            right: 12px;
+            bottom: 11px;
             display: grid;
             place-items: center;
             padding: 4px;
@@ -155,8 +170,6 @@ import Icon from '../components/Icon.astro';
             font-size: 13px;
         }
         .remember label { display: flex; align-items: center; gap: 8px; cursor: pointer; color: #334155; }
-        .remember a { color: #2563eb; text-decoration: none; }
-        .remember a:hover { text-decoration: underline; }
         .remember .text-button { color: #2563eb; background: none; border: 0; cursor: pointer; font: inherit; }
         .signup-link { margin-top: 22px; padding-top: 18px; border-top: 1px solid #e2e8f0; text-align: center; color: #64748b; font-size: 14px; }
         .signup-link a { color: #0057D9; font-weight: 600; }
@@ -174,6 +187,7 @@ import Icon from '../components/Icon.astro';
             transition: background 0.2s;
         }
         .login-btn:hover { background: #003FA5; }
+        .login-btn:disabled { opacity: 0.7; cursor: wait; }
         .links { margin-top: 20px; text-align: center; }
         .links a { color: #64748b; text-decoration: none; font-size: 14px; }
         .links a:hover { color: #075bd8; }

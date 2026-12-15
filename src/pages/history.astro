@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
+import StudentSettingsButton from '../components/StudentSettingsButton.astro';
 ---
 
 <Layout title="Submission History" description="SYSTIM Concern and Suggestion History">
@@ -9,7 +10,8 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <div class="main-content">
         <div class="topbar">
-            <div>
+            <div class="topbar-left">
+                <StudentSettingsButton />
                 <h1>Submission History</h1>
                 <p>View your concerns and suggestions</p>
             </div>
@@ -22,7 +24,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         <!-- FILTERS -->
         <div class="filters-container">
             <div class="filter-group">
-                <label>Status</label>
+                <label for="statusFilter">Status</label>
                 <select id="statusFilter">
                     <option value="">All Status</option>
                     <option value="Pending">Pending</option>
@@ -31,32 +33,35 @@ import NotificationBell from '../components/NotificationBell.astro';
                 </select>
             </div>
             <div class="filter-group">
-                <label>Category</label>
+                <label for="categoryFilter">Category</label>
                 <select id="categoryFilter">
                     <option value="">All Categories</option>
                     <option value="Academic">Academic</option>
                     <option value="Facilities">Facilities</option>
                     <option value="Services">Services</option>
                     <option value="Safety">Safety</option>
+                    <option value="Bullying">Bullying</option>
                     <option value="Technology">Technology</option>
+                    <option value="Student Life">Student Life</option>
+                    <option value="Other">Other</option>
                     <option value="Others">Others</option>
                 </select>
             </div>
             <div class="filter-group">
-                <label>Date From</label>
+                <label for="dateFrom">Date From</label>
                 <input type="date" id="dateFrom">
             </div>
             <div class="filter-group">
-                <label>Date To</label>
+                <label for="dateTo">Date To</label>
                 <input type="date" id="dateTo">
             </div>
             <div class="filter-group">
-                <label>Search</label>
+                <label for="searchInput">Search</label>
                 <input type="text" id="searchInput" placeholder="Search by subject...">
             </div>
-            <div class="filter-group">
+            <div class="filter-group filter-action">
                 <button type="button" id="clearFilters" class="clear-btn">
-                    <i class="fas fa-eraser"></i> Clear Filters
+                    <i class="fas fa-eraser"></i><span>Clear Filters</span>
                 </button>
             </div>
         </div>
@@ -95,15 +100,13 @@ import NotificationBell from '../components/NotificationBell.astro';
         // @ts-nocheck
         import { requireStudent, fetchConcerns, escapeHtml, onRefresh } from '../lib/supabase.js';
 
-        let currentStudent = null;
         let allConcerns = [];
         let activeType = 'concern';
 
         async function loadConcerns() {
-            currentStudent = await requireStudent();
+            const currentStudent = await requireStudent();
             if (!currentStudent) return;
 
-            // Students only receive their own concerns (Row Level Security)
             allConcerns = await fetchConcerns();
             applyFilters();
         }
@@ -168,7 +171,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             showConcernModal(concern);
         }
 
-        // Filter functionality
         document.getElementById("statusFilter").addEventListener("change", applyFilters);
         document.getElementById("categoryFilter").addEventListener("change", applyFilters);
         document.getElementById("dateFrom").addEventListener("change", applyFilters);
@@ -200,7 +202,6 @@ import NotificationBell from '../components/NotificationBell.astro';
                 if (statusFilter && concern.status !== statusFilter) return false;
                 if (categoryFilter && concern.category !== categoryFilter) return false;
 
-                // Date filtering
                 if (dateFrom) {
                     const concernDate = new Date(concern.createdAt || concern.date);
                     const fromDate = new Date(dateFrom);
@@ -233,7 +234,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             applyFilters();
         }
 
-        // Concern Details Modal
         let concernModal = null, modalClose = null, modalBody = null;
 
         function showConcernModal(concern) {
@@ -285,9 +285,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             if (e.key === "Escape" && concernModal && concernModal.classList.contains("show")) closeModal();
         });
 
-        // Auto-refresh when admin updates status
         onRefresh(loadConcerns);
-
         loadConcerns();
     </script>
 
@@ -307,30 +305,32 @@ import NotificationBell from '../components/NotificationBell.astro';
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            padding: 24px 30px;
+            padding: 20px 30px;
             background: white;
             border-bottom: 1px solid #e2e8f0;
         }
+        .topbar-left { min-width: 0; }
         .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
         .topbar p { color: #64748b; }
-        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
         .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
 
         .filters-container {
             display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 16px;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 14px;
             padding: 20px 30px 0;
             align-items: end;
         }
-        .filter-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #334155; font-size: 14px; }
+        .filter-group label { display: block; margin-bottom: 6px; font-weight: 500; color: #334155; font-size: 13px; }
         .filter-group select, .filter-group input {
             width: 100%;
-            padding: 12px 16px;
+            padding: 11px 14px;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
-            font-size: 15px;
+            font-size: 14px;
             font-family: 'Poppins', sans-serif;
+            background: white;
             transition: border-color 0.2s, box-shadow 0.2s;
         }
         .filter-group select:focus, .filter-group input:focus {
@@ -339,19 +339,21 @@ import NotificationBell from '../components/NotificationBell.astro';
             box-shadow: 0 0 0 3px rgba(0,87,217,0.15);
         }
         .clear-btn {
+            width: 100%;
             background: #f4f6fc;
             color: #475569;
-            border: none;
-            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+            padding: 11px 14px;
             border-radius: 10px;
             font-family: 'Poppins', sans-serif;
             font-size: 14px;
             font-weight: 500;
             cursor: pointer;
-            display: flex;
+            display: inline-flex;
             align-items: center;
             justify-content: center;
             gap: 8px;
+            white-space: nowrap;
             transition: all 0.2s;
         }
         .clear-btn:hover { background: #e2e8f0; color: #334155; }
@@ -359,7 +361,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         .table-container {
             background: white;
             margin: 20px 30px 30px;
-            padding: 25px;
+            padding: 24px;
             border-radius: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,.08);
             overflow-x: auto;
@@ -368,25 +370,26 @@ import NotificationBell from '../components/NotificationBell.astro';
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
             flex-wrap: wrap;
-            gap: 16px;
+            gap: 12px;
         }
         .section-title { color: #0057D9; font-size: 18px; font-weight: 600; }
         .history-tabs { display: flex; gap: 8px; }
-        .history-tab { background: #f1f5f9; color: #475569; border-radius: 8px; padding: 9px 14px; }
+        .history-tab { background: #f1f5f9; color: #475569; border: 0; border-radius: 8px; padding: 8px 14px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
         .history-tab:hover, .history-tab.active { background: #0057D9; color: white; }
         .results-count { color: #64748b; font-size: 14px; }
         table { width: 100%; border-collapse: collapse; }
-        th { padding: 14px; text-align: left; color: #64748b; font-weight: 600; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; }
-        td { padding: 14px; border-bottom: 1px solid #f1f5fb; }
+        th { padding: 12px 14px; text-align: left; color: #64748b; font-weight: 600; font-size: 13px; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+        td { padding: 12px 14px; border-bottom: 1px solid #f1f5fb; font-size: 14px; vertical-align: middle; }
+        td:first-child, td:nth-child(4) { white-space: nowrap; }
         tr:hover { background: #f8fafc; }
-        .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status { display: inline-block; padding: 5px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .status.pending { background: #ff9800; color: white; }
         .status.review { background: #2196f3; color: white; }
         .status.resolved { background: #4caf50; color: white; }
-        button { background: #0057D9; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; }
-        button:hover { background: #003FA5; }
+        .table-container td button { background: #0057D9; color: white; border: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; white-space: nowrap; }
+        .table-container td button:hover { background: #003FA5; }
 
         .empty-state {
             display: flex;
@@ -400,7 +403,6 @@ import NotificationBell from '../components/NotificationBell.astro';
         .empty-state i { font-size: 48px; margin-bottom: 16px; }
         .empty-state p { font-size: 16px; color: #64748b; }
 
-        /* Modal Styles */
         .modal-overlay {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
@@ -424,18 +426,11 @@ import NotificationBell from '../components/NotificationBell.astro';
         .modal-photo-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
         .modal-photo-section h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #334155; }
         .modal-photo { max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        .status { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-        .status.pending { background: #ff9800; color: white; }
-        .status.review { background: #2196f3; color: white; }
-        .status.resolved { background: #4caf50; color: white; }
 
-        @media(max-width: 1200px) {
-            .filters-container { grid-template-columns: repeat(3, 1fr); }
-        }
         @media(max-width: 900px) {
-            .filters-container { grid-template-columns: repeat(2, 1fr); padding: 16px 20px 0; }
+            .filters-container { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 16px 20px 0; }
             .table-container { margin: 16px 20px 20px; padding: 16px; }
-            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .topbar { padding: 16px 20px; flex-direction: row; gap: 12px; }
         }
         @media(max-width: 600px) {
             .filters-container { grid-template-columns: 1fr; }

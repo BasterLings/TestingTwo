@@ -24,7 +24,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             <div class="card blue">
                 <i class="fas fa-file-circle-exclamation"></i>
                 <h2 id="totalCount">0</h2>
-                <p>Total Concerns</p>
+                <p>Total Submissions</p>
             </div>
             <div class="card orange">
                 <i class="fas fa-hourglass-half"></i>
@@ -64,7 +64,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             <table>
                 <thead>
                     <tr>
-                        <th>Concern ID</th>
+                        <th>ID</th>
                         <th>Student</th>
                         <th>Type</th>
                         <th>Subject</th>
@@ -85,9 +85,17 @@ import NotificationBell from '../components/NotificationBell.astro';
         async function loadConcerns() {
             if (!(await requireAdmin())) return;
 
-            let concerns = await fetchConcerns();
-            let students = await fetchStudents();
-            let table = document.getElementById("concernList");
+            const [concerns, students, unreadRes] = await Promise.all([
+                fetchConcerns(),
+                fetchStudents(),
+                supabase
+                    .from("notifications")
+                    .select("*", { count: "exact", head: true })
+                    .is("recipient_id", null)
+                    .eq("read", false)
+            ]);
+
+            const table = document.getElementById("concernList");
             table.innerHTML = "";
 
             let pending = 0, review = 0, resolved = 0;
@@ -102,20 +110,18 @@ import NotificationBell from '../components/NotificationBell.astro';
                 else if (concern.status === "In Review") statusClass = "review";
                 else if (concern.status === "Resolved") statusClass = "resolved";
 
-                let studentName = concern.studentName;
-
-                let row = document.createElement("tr");
-                let values = ["#" + concern.id, studentName, concern.submissionType === 'suggestion' ? 'Suggestion' : 'Concern', concern.subject.replace(/^\[Suggestion\]\s*/, ''), concern.category, concern.date, concern.status];
+                const row = document.createElement("tr");
+                const values = ["#" + concern.id, concern.studentName, concern.submissionType === 'suggestion' ? 'Suggestion' : 'Concern', concern.subject.replace(/^\[Suggestion\]\s*/, ''), concern.category, concern.date, concern.status];
 
                 values.forEach(function(value, index) {
-                    let cell = document.createElement("td");
+                    const cell = document.createElement("td");
                     if (index === 2) {
-                        let typePill = document.createElement("span");
+                        const typePill = document.createElement("span");
                         typePill.className = "submission-type " + (value === 'Suggestion' ? 'suggestion' : 'concern');
                         typePill.textContent = value;
                         cell.appendChild(typePill);
                     } else if (index === 6) {
-                        let badge = document.createElement("span");
+                        const badge = document.createElement("span");
                         badge.className = "status " + statusClass;
                         badge.textContent = value;
                         cell.appendChild(badge);
@@ -133,15 +139,9 @@ import NotificationBell from '../components/NotificationBell.astro';
             document.getElementById("reviewCount").textContent = review;
             document.getElementById("resolvedCount").textContent = resolved;
             document.getElementById("studentCount").textContent = students.length;
-            const { count: unread } = await supabase
-                .from("notifications")
-                .select("*", { count: "exact", head: true })
-                .is("recipient_id", null)
-                .eq("read", false);
-            document.getElementById("notifCount").textContent = unread || 0;
+            document.getElementById("notifCount").textContent = unreadRes.count || 0;
         }
 
-        // Search functionality
         document.getElementById("searchInput").addEventListener("input", function() {
             const searchTerm = this.value.toLowerCase();
             const rows = document.querySelectorAll("#concernList tr");
@@ -151,9 +151,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             });
         });
 
-        // Reload when a new notification arrives (e.g. a new concern)
         onRefresh(loadConcerns);
-
         loadConcerns();
     </script>
 
@@ -174,33 +172,32 @@ import NotificationBell from '../components/NotificationBell.astro';
         .cards {
             display: grid;
             grid-template-columns: repeat(6, 1fr);
-            gap: 20px;
-            padding: 30px;
+            gap: 16px;
+            padding: 26px 30px;
         }
         .card {
             background: white;
-            padding: 24px;
+            padding: 20px 16px;
             border-radius: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,.12);
             text-align: center;
             position: relative;
             overflow: hidden;
         }
-        .card i { font-size: 28px; margin-bottom: 12px; }
-        .card h2 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
-        .card p { color: #FFFF; font-size: 14px; }
+        .card i { font-size: 26px; margin-bottom: 10px; }
+        .card h2 { font-size: 26px; font-weight: 700; margin-bottom: 4px; }
+        .card p { color: #ffffff; font-size: 13px; white-space: nowrap; }
         .card.blue { background: linear-gradient(135deg, #0066ff, #4d94ff); color: white; }
         .card.orange { background: linear-gradient(135deg, #ff9800, #ffb74d); color: white; }
         .card.purple { background: linear-gradient(135deg, #7b1fa2, #ab47bc); color: white; }
         .card.green { background: linear-gradient(135deg, #2e7d32, #66bb6a); color: white; }
         .card.red { background: linear-gradient(135deg, #c62828, #ef5350); color: white; }
         .card.teal { background: linear-gradient(135deg, #00796b, #4db6ac); color: white; }
-        .card.blue i, .card.orange i, .card.purple i, .card.green i, .card.red i, .card.teal i { color: white; }
 
         .table-container {
             background: white;
             margin: 0 30px 30px;
-            padding: 25px;
+            padding: 24px;
             border-radius: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,.08);
             overflow-x: auto;
@@ -209,18 +206,19 @@ import NotificationBell from '../components/NotificationBell.astro';
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 20px;
+            margin-bottom: 16px;
             flex-wrap: wrap;
-            gap: 16px;
+            gap: 12px;
         }
         .section-title { color: #0057D9; font-size: 18px; font-weight: 600; }
-        .search-input { padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 14px; min-width: 250px; }
+        .search-input { padding: 10px 16px; border: 1px solid #e2e8f0; border-radius: 8px; font-family: 'Poppins', sans-serif; font-size: 14px; min-width: 240px; }
         .search-input:focus { outline: none; border-color: #0057D9; box-shadow: 0 0 0 3px rgba(0,87,217,0.15); }
         table { width: 100%; border-collapse: collapse; }
-        th { padding: 14px; text-align: left; color: #64748b; font-weight: 600; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; }
-        td { padding: 14px; border-bottom: 1px solid #f1f5fb; }
+        th { padding: 12px 14px; text-align: left; color: #64748b; font-weight: 600; font-size: 13px; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+        td { padding: 12px 14px; border-bottom: 1px solid #f1f5fb; font-size: 14px; vertical-align: middle; }
+        td:first-child, td:nth-child(6) { white-space: nowrap; }
         tr:hover { background: #f8fafc; }
-        .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .status.pending { background: #ff9800; color: white; }
         .status.review { background: #2196f3; color: white; }
         .status.resolved { background: #4caf50; color: white; }
@@ -231,7 +229,7 @@ import NotificationBell from '../components/NotificationBell.astro';
         @media(max-width: 900px) {
             .cards { grid-template-columns: repeat(2, 1fr); padding: 20px; }
             .table-container { margin: 0 20px 20px; padding: 16px; }
-            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .topbar { padding: 16px 20px; flex-direction: row; gap: 12px; }
         }
         @media(max-width: 600px) {
             .cards { grid-template-columns: 1fr; }

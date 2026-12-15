@@ -81,6 +81,21 @@ begin
 end;
 $$;
 
+create or replace function public.validate_student_id()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+    if new.student_id is not null and new.student_id !~ '^02000[0-9]{6}$' then
+        raise exception 'Student ID must start with 02000 and contain exactly 11 digits.' using errcode = '22023';
+    end if;
+    return new;
+end;
+$$;
+
+drop trigger if exists profiles_validate_student_id on public.profiles;
+create trigger profiles_validate_student_id
+before insert or update of student_id on public.profiles
+for each row execute function public.validate_student_id();
+
 drop trigger if exists profiles_reject_profanity on public.profiles;
 create trigger profiles_reject_profanity
 before insert or update of name on public.profiles

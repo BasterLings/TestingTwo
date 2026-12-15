@@ -17,10 +17,36 @@ import Layout from '../components/Layout.astro';
                 <h2>Create your account</h2>
                 <p class="intro">Use your student details to register for SYSTIM.</p>
                 <form id="studentSignupForm">
-                    <div class="field"><label for="signupName">Full name</label><input id="signupName" name="name" type="text" autocomplete="name" maxlength="120" required></div>
-                    <div class="field"><label for="signupStudentId">Student ID</label><input id="signupStudentId" name="studentId" type="text" maxlength="40" required></div>
-                    <div class="field"><label for="signupEmail">Student email</label><input id="signupEmail" name="email" type="email" autocomplete="email" required></div>
-                    <div class="field"><label for="signupPassword">Password</label><input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="8" required><small>Use at least 8 characters.</small></div>
+                    <div class="field">
+                        <label for="signupName">Full name</label>
+                        <input id="signupName" name="name" type="text" autocomplete="name" maxlength="120" required>
+                    </div>
+                    <div class="field">
+                        <label for="signupStudentId">Student ID</label>
+                        <input
+                            id="signupStudentId"
+                            name="studentId"
+                            type="text"
+                            inputmode="numeric"
+                            autocomplete="off"
+                            maxlength="11"
+                            minlength="11"
+                            pattern="02000[0-9]{6}"
+                            placeholder="02000123456"
+                            aria-describedby="studentIdHint"
+                            required
+                        >
+                        <small id="studentIdHint">Format: <strong>02000######</strong> (exact 11 digits, numbers only, no decimals).</small>
+                    </div>
+                    <div class="field">
+                        <label for="signupEmail">Student email</label>
+                        <input id="signupEmail" name="email" type="email" autocomplete="email" required>
+                    </div>
+                    <div class="field">
+                        <label for="signupPassword">Password</label>
+                        <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="8" required>
+                        <small>Use at least 8 characters.</small>
+                    </div>
                     <p id="signupMessage" class="signup-message" role="status" aria-live="polite"></p>
                     <button class="submit-button" type="submit">Create student account <span aria-hidden="true">→</span></button>
                 </form>
@@ -30,20 +56,52 @@ import Layout from '../components/Layout.astro';
     </main>
 
     <script>
-        import { signUpStudent } from '../lib/supabase.js';
+        import { signUpStudent, queueToast } from '../lib/supabase.js';
 
         const signupForm = document.getElementById('studentSignupForm');
         const signupMessage = document.getElementById('signupMessage');
         const submitButton = signupForm.querySelector('button[type="submit"]');
+        const studentIdInput = document.getElementById('signupStudentId');
+
+        const allowedControlKeys = new Set(['Backspace', 'Delete', 'ArrowLeft', 'ArrowRight', 'Tab', 'Home', 'End']);
+
+        studentIdInput.addEventListener('keydown', (event) => {
+            if (event.ctrlKey || event.metaKey || allowedControlKeys.has(event.key)) return;
+            if (!/^[0-9]$/.test(event.key)) {
+                event.preventDefault();
+            }
+        });
+
+        studentIdInput.addEventListener('input', () => {
+            const cleaned = studentIdInput.value.replace(/\D/g, '').slice(0, 11);
+            if (studentIdInput.value !== cleaned) {
+                studentIdInput.value = cleaned;
+            }
+            if (cleaned.length > 0 && !/^02000\d{0,6}$/.test(cleaned) && cleaned.length >= 5) {
+                signupMessage.textContent = 'Student ID must start with 02000 followed by 6 digits (11 digits total).';
+                signupMessage.classList.remove('success');
+            } else {
+                signupMessage.textContent = '';
+            }
+        });
 
         signupForm.addEventListener('submit', async (event) => {
             event.preventDefault();
             signupMessage.textContent = '';
+
+            const studentId = studentIdInput.value.trim();
+            if (!/^02000\d{6}$/.test(studentId)) {
+                signupMessage.textContent = 'Student ID must match 02000###### (11 digits, numbers only, no decimal point).';
+                signupMessage.classList.remove('success');
+                studentIdInput.focus();
+                return;
+            }
+
             submitButton.disabled = true;
             try {
                 const result = await signUpStudent({
                     name: document.getElementById('signupName').value.trim(),
-                    studentId: document.getElementById('signupStudentId').value.trim(),
+                    studentId,
                     email: document.getElementById('signupEmail').value.trim().toLowerCase(),
                     password: document.getElementById('signupPassword').value
                 });
@@ -52,10 +110,11 @@ import Layout from '../components/Layout.astro';
                     signupForm.reset();
                     signupMessage.textContent = 'Account created. Check your inbox for the verification email, then sign in.';
                     signupMessage.classList.add('success');
+                    window.showToast('Account created! Check your email to confirm.', 'success');
                     return;
                 }
 
-                window.showToast('Account created. Welcome to SYSTIM!', 'success');
+                queueToast('Account created. Welcome to SYSTIM!', 'success');
                 window.location.href = '/student-dashboard';
             } catch (error) {
                 signupMessage.textContent = error.message || 'Could not create the account. Please try again.';

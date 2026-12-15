@@ -9,6 +9,99 @@ if (!SUPABASE_URL || !SUPABASE_KEY) {
 
 export const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
+const AUTH_CACHE_KEY = 'systim:auth-cache';
+const AUTH_CACHE_TTL_MS = 60 * 1000;
+let inFlightAuthPromise = null;
+
+export function getSiteOrigin() {
+    const configured = import.meta.env.PUBLIC_SITE_URL?.trim();
+    if (configured) {
+        try {
+            return new URL(configured).origin;
+        } catch {
+            // Fall back to browser origin if PUBLIC_SITE_URL is malformed
+        }
+    }
+    return window.location.origin;
+}
+
+export function queueToast(message, type = 'info') {
+    try {
+        sessionStorage.setItem('systim:pending-toast', JSON.stringify({ message, type }));
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
+export function clearAuthCache() {
+    inFlightAuthPromise = null;
+    try {
+        sessionStorage.removeItem(AUTH_CACHE_KEY);
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
+function readAuthCache(userId) {
+    try {
+        const raw = sessionStorage.getItem(AUTH_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || parsed.userId !== userId) return null;
+        if (Date.now() - parsed.cachedAt > AUTH_CACHE_TTL_MS) return null;
+        return parsed;
+    } catch {
+        return null;
+    }
+}
+
+function writeAuthCache(userId, profile) {
+    try {
+        sessionStorage.setItem(
+            AUTH_CACHE_KEY,
+            JSON.stringify({
+                userId,
+                role: profile?.role || null,
+                isFrozen: Boolean(profile?.is_frozen),
+                cachedAt: Date.now()
+            })
+        );
+    } catch {
+        // Ignore storage restrictions
+    }
+}
+
+export async function getActiveSession() {
+    const { data: { session } } = await supabase.auth.getSession();
+    return session;
+}
+
+export async function getVerifiedAuth() {
+    if (inFlightAuthPromise) return inFlightAuthPromise;
+
+    inFlightAuthPromise = (async () => {
+        const { data: { user }, error } = await supabase.auth.getUser();
+        if (error || !user) return { user: null, profile: null };
+        const { data: profile, error: profileError } = await supabase
+            .from('profiles')
+            .select('role, is_frozen')
+            .eq('id', user.id)
+            .maybeSingle();
+
+        if (!profileError && profile) {
+            writeAuthCache(user.id, profile);
+            return { user, profile };
+        }
+        return { user, profile: null, profileError };
+    })();
+
+    try {
+        return await inFlightAuthPromise;
+    } finally {
+        inFlightAuthPromise = null;
+    }
+}
+
 // ---------- Helpers shared by every page ----------
 
 export function escapeHtml(value) {
@@ -24,50 +117,109 @@ export function formatDate(iso) {
     return iso ? new Date(iso).toLocaleString('en-PH') : '';
 }
 
+async function handleStudentGuardFailure(isFrozen) {
+    clearAuthCache();
+    await supabase.auth.signOut();
+    const message = isFrozen
+        ? 'Your account is temporarily on hold. Contact the school administrator.'
+        : 'This page is for student accounts.';
+    queueToast(message, 'error');
+    window.location.href = '/student-login';
+}
+
 export async function requireStudent() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const session = await getActiveSession();
+    if (!session?.user) {
+        clearAuthCache();
+        window.location.href = '/student-login';
+        return null;
+    }
+
+    const cached = readAuthCache(session.user.id);
+    if (cached && cached.role === 'student' && !cached.isFrozen) {
+        // Background verification ensures held/revoked accounts are still blocked promptly
+        void getVerifiedAuth().then(({ user, profile }) => {
+            if (!user || profile?.role !== 'student' || profile?.is_frozen) {
+                void handleStudentGuardFailure(Boolean(profile?.is_frozen || !profile));
+            }
+        });
+        return session.user;
+    }
+
+    const { user, profile } = await getVerifiedAuth();
     if (!user) {
+        clearAuthCache();
         window.location.href = '/student-login';
         return null;
     }
-    const { data: profile, error } = await supabase
-        .from('profiles').select('role, is_frozen').eq('id', user.id).single();
-    if (error || profile?.role !== 'student' || profile?.is_frozen) {
-        await supabase.auth.signOut();
-        window.showToast(profile?.is_frozen ? 'Your account is temporarily on hold. Contact the school administrator.' : 'This page is for student accounts.', 'error');
-        window.location.href = '/student-login';
+
+    if (!profile || profile.role !== 'student' || profile.is_frozen) {
+        await handleStudentGuardFailure(Boolean(profile?.is_frozen || !profile));
         return null;
     }
+
     return user;
 }
 
 export async function requireAdmin() {
-    const { data: { user } } = await supabase.auth.getUser();
+    const session = await getActiveSession();
+    if (!session?.user) {
+        clearAuthCache();
+        window.location.href = '/admin-login';
+        return null;
+    }
+
+    const cached = readAuthCache(session.user.id);
+    if (cached && cached.role === 'admin') {
+        void getVerifiedAuth().then(({ user, profile }) => {
+            if (!user || profile?.role !== 'admin') {
+                clearAuthCache();
+                queueToast('This page is for administrators only.', 'error');
+                window.location.href = '/admin-login';
+            }
+        });
+        return session.user;
+    }
+
+    const { user, profile } = await getVerifiedAuth();
     if (!user) {
+        clearAuthCache();
         window.location.href = '/admin-login';
         return null;
     }
-    const { data: profile } = await supabase
-        .from('profiles').select('role').eq('id', user.id).single();
+
     if (profile?.role !== 'admin') {
-        window.showToast('This page is for administrators only.', 'error');
+        clearAuthCache();
+        queueToast('This page is for administrators only.', 'error');
         window.location.href = '/admin-login';
         return null;
     }
+
     return user;
 }
 
 export async function signInStudent(email, password) {
+    clearAuthCache();
     const { data, error } = await supabase.auth.signInWithPassword({ email, password });
     if (error) throw error;
 
     const { data: profile, error: profileError } = await supabase
-        .from('profiles').select('role, is_frozen').eq('id', data.user.id).single();
-    if (profileError || profile?.role !== 'student' || profile?.is_frozen) {
+        .from('profiles')
+        .select('role, is_frozen')
+        .eq('id', data.user.id)
+        .maybeSingle();
+
+    if (profileError || !profile || profile.role !== 'student' || profile.is_frozen) {
         await supabase.auth.signOut();
-        throw new Error(profile?.is_frozen ? 'This account is temporarily on hold. Contact the school administrator.' : 'This account is not registered as a student.');
+        clearAuthCache();
+        throw new Error(
+            !profile || profile?.is_frozen
+                ? 'This account is temporarily on hold or unavailable. Contact the school administrator.'
+                : 'This account is not registered as a student.'
+        );
     }
 
+    writeAuthCache(data.user.id, profile);
     await supabase.from('profiles')
         .update({ last_login: new Date().toISOString() })
         .eq('id', data.user.id);
@@ -75,11 +227,17 @@ export async function signInStudent(email, password) {
 }
 
 export async function signUpStudent({ email, password, name, studentId }) {
+    if (!/^02000\d{6}$/.test(studentId)) {
+        throw new Error('Student ID must start with 02000 and contain exactly 11 digits with no decimals.');
+    }
     await screenText([{ label: 'name', text: name }]);
     const { data, error } = await supabase.auth.signUp({
         email,
         password,
-        options: { data: { name, student_id: studentId, role: 'student' } }
+        options: {
+            emailRedirectTo: new URL('/student-login', getSiteOrigin()).toString(),
+            data: { name, student_id: studentId, role: 'student' }
+        }
     });
     if (error) throw error;
     return data;
@@ -94,7 +252,7 @@ export async function screenText(items) {
 export async function fetchConcerns() {
     const { data, error } = await supabase
         .from('concerns')
-        .select('*, profiles(student_id, name)')
+        .select('id, user_id, submission_type, category, subject, details, photo_url, status, created_at, updated_at, profiles(student_id, name)')
         .order('created_at', { ascending: false });
 
     if (error) {
@@ -122,7 +280,7 @@ export async function fetchConcerns() {
 export async function fetchStudents() {
     const { data, error } = await supabase
         .from('profiles')
-        .select('*')
+        .select('id, student_id, name, email, last_login, is_frozen')
         .eq('role', 'student')
         .order('name');
 

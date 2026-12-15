@@ -15,48 +15,32 @@
         <li class="nav-item" data-page="admin-dashboard">
             <a href="/admin-dashboard">
                 <i class="fas fa-chart-pie"></i>
-                Dashboard
+                <span>Dashboard</span>
             </a>
         </li>
         <li class="nav-item" data-page="manage-concerns">
             <a href="/manage-concerns">
                 <i class="fas fa-folder-open"></i>
-                Manage Concerns
+                <span>Manage Concerns</span>
             </a>
         </li>
         <li class="nav-item" data-page="manage-suggestions">
             <a href="/manage-suggestions">
                 <i class="fas fa-lightbulb"></i>
-                Suggestions
+                <span>Suggestions</span>
             </a>
         </li>
         <li class="nav-item" data-page="students">
             <a href="/students">
                 <i class="fas fa-users"></i>
-                Students
+                <span>Students</span>
             </a>
         </li>
-        <li class="nav-item" data-page="analytics">
-            <a href="#">
-                <i class="fas fa-chart-line"></i>
-                Analytics
-            </a>
-        </li>
-        <li class="nav-item" data-page="notifications">
-            <a href="#">
-                <i class="fas fa-bell"></i>
-                Notifications
-            </a>
-        </li>
-        <li class="nav-item" data-page="settings">
-            <a href="#">
-                <i class="fas fa-gear"></i>
-                Settings
-            </a>
-        </li>
-        <li class="nav-item logout-btn" onclick="logout()">
-            <i class="fas fa-right-from-bracket"></i>
-            Logout
+        <li class="nav-item logout-item">
+            <button type="button" class="sidebar-logout-btn" onclick="logout()">
+                <i class="fas fa-right-from-bracket"></i>
+                <span>Logout</span>
+            </button>
         </li>
     </ul>
 </nav>
@@ -80,15 +64,17 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        border-radius: 60px;
-        gap: 8px;
-        padding: 25px 20px;
-        border-bottom: 1px solid rgba(255,255,255,0.1);
+        gap: 6px;
+        padding: 24px 20px;
+        border-bottom: 1px solid rgba(255,255,255,0.12);
     }
 
     .logo img {
-        width: 40px;
-        height: 40px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: white;
+        padding: 3px;
     }
 
     .logo h2 {
@@ -98,51 +84,58 @@
 
     .logo p {
         font-size: 12px;
-        opacity: 0.8;
+        opacity: 0.82;
     }
 
     .sidebar ul {
         list-style: none;
-        padding: 20px;
+        padding: 16px;
         flex: 1;
+        display: flex;
+        flex-direction: column;
     }
 
     .sidebar li {
-        margin-bottom: 8px;
+        margin-bottom: 6px;
     }
 
-    .sidebar a {
+    .sidebar li.logout-item {
+        margin-top: auto;
+    }
+
+    .sidebar a,
+    .sidebar-logout-btn {
         display: flex;
         align-items: center;
         gap: 12px;
-        padding: 14px 16px;
+        width: 100%;
+        padding: 12px 14px;
+        border: 0;
         border-radius: 10px;
-        color: rgba(255,255,255,0.85);
+        color: rgba(255,255,255,0.88);
+        background: transparent;
         text-decoration: none;
         font-size: 14px;
         font-weight: 500;
+        white-space: nowrap;
+        cursor: pointer;
+        text-align: left;
         transition: all 0.2s;
     }
 
     .sidebar a:hover,
-    .sidebar li.active a {
-        background: rgba(255,255,255,0.14);
+    .sidebar li.active a,
+    .sidebar-logout-btn:hover {
+        background: rgba(255,255,255,0.15);
         color: white;
         transform: translateX(3px);
-    }
-
-    .sidebar li:last-child {
-        cursor: pointer;
-    }
-
-    .sidebar li:last-child:hover {
-        background: rgba(255,255,255,0.15);
     }
 
     .sidebar i {
         width: 20px;
         text-align: center;
-        font-size: 16px;
+        font-size: 15px;
+        flex-shrink: 0;
     }
 
     .main-content {
@@ -186,33 +179,13 @@
 
 <script>
     // @ts-nocheck
-    import { supabase } from '../lib/supabase.js';
+    import { supabase, clearAuthCache, queueToast } from '../lib/supabase.js';
 
-
-    const currentPath = window.location.pathname;
+    const currentPath = window.location.pathname.replace(/\/$/, '');
     const navItems = document.querySelectorAll('.nav-item[data-page]');
 
     navItems.forEach(item => {
-        const page = item.dataset.page;
-        let isActive = false;
-
-        if (page === 'admin-dashboard' && (currentPath === '/admin-dashboard/' || currentPath === '/admin-dashboard')) {
-            isActive = true;
-        } else if (page === 'manage-concerns' && (currentPath === '/manage-concerns/' || currentPath === '/manage-concerns')) {
-            isActive = true;
-        } else if (page === 'manage-suggestions' && (currentPath === '/manage-suggestions/' || currentPath === '/manage-suggestions')) {
-            isActive = true;
-        } else if (page === 'students' && (currentPath === '/students/' || currentPath === '/students')) {
-            isActive = true;
-        } else if (page === 'analytics' && currentPath.startsWith('/analytics')) {
-            isActive = true;
-        } else if (page === 'notifications' && currentPath.startsWith('/notifications')) {
-            isActive = true;
-        } else if (page === 'settings' && currentPath.startsWith('/settings')) {
-            isActive = true;
-        }
-
-        if (isActive) {
+        if (currentPath === `/${item.dataset.page}`) {
             item.classList.add('active');
         }
     });
@@ -243,9 +216,25 @@
     sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
 
-    // Logout function
     async function logout() {
-        await supabase.auth.signOut();
+        const confirmed = await window.showPopup({
+            warning: true,
+            danger: true,
+            title: 'Warning: Log out of the admin panel?',
+            message: 'Your administrator session will end and you will need to sign in again to manage SYSTIM.',
+            confirmText: 'Yes, log out',
+            cancelText: 'Stay signed in'
+        });
+        if (!confirmed) return;
+
+        clearAuthCache();
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            window.showToast('Could not log out. Please try again.', 'error');
+            return;
+        }
+        queueToast('You have been logged out successfully.', 'success');
+        window.showToast('You have been logged out successfully.', 'success');
         window.location.href = '/admin-login';
     }
     window.logout = logout;

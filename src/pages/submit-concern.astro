@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
+import StudentSettingsButton from '../components/StudentSettingsButton.astro';
 ---
 
 <Layout title="Submit Concern" description="SYSTIM Submit New Concern">
@@ -9,7 +10,8 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <div class="main-content">
         <div class="topbar">
-            <div>
+            <div class="topbar-left">
+                <StudentSettingsButton />
                 <h1>Submit Concern</h1>
                 <p>Report an issue or share feedback</p>
             </div>
@@ -22,25 +24,26 @@ import NotificationBell from '../components/NotificationBell.astro';
         <div class="form-container">
             <form id="concernForm">
                 <div class="form-group">
-                    <label>Category</label>
+                    <label for="category">Category</label>
                     <select id="category" required>
                         <option value="">Select Category</option>
                         <option value="Academic">Academic</option>
                         <option value="Facilities">Facilities</option>
                         <option value="Services">Services</option>
                         <option value="Safety">Safety</option>
-                        <option value="Technology">Bullying</option>
+                        <option value="Bullying">Bullying</option>
+                        <option value="Technology">Technology</option>
                         <option value="Others">Others</option>
                     </select>
                 </div>
-             
+
                 <div class="form-group">
-                    <label>Subject</label>
+                    <label for="subject">Subject</label>
                     <input type="text" id="subject" placeholder="Brief subject of your concern" required maxlength="100">
                 </div>
 
                 <div class="form-group">
-                    <label>Details</label>
+                    <label for="details">Details</label>
                     <textarea id="details" placeholder="Describe your concern in detail..." required rows="6" maxlength="2000"></textarea>
                 </div>
 
@@ -50,12 +53,12 @@ import NotificationBell from '../components/NotificationBell.astro';
                         <input type="file" id="photoInput" accept="image/*" hidden>
                         <div class="upload-placeholder" id="uploadPlaceholder">
                             <i class="fas fa-cloud-upload-alt"></i>
-                            <p>Click or drag & drop to upload</p>
-                            <span>Supports: JPG, PNG, GIF (Max 5MB)</span>
+                            <p>Click or drag &amp; drop to upload</p>
+                            <span>Supports: JPG, PNG, GIF, WEBP (Max 5MB)</span>
                         </div>
                         <div class="photo-preview" id="photoPreview" style="display: none;">
                             <img id="previewImage" alt="Preview">
-                            <button type="button" class="remove-photo" onclick="removePhoto()"><i class="fas fa-times"></i></button>
+                            <button type="button" class="remove-photo" onclick="removePhoto()" aria-label="Remove attached photo"><i class="fas fa-times"></i></button>
                         </div>
                     </div>
                 </div>
@@ -69,22 +72,19 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase, requireStudent, sendNotification, screenText } from '../lib/supabase.js';
+        import { supabase, requireStudent, sendNotification, screenText, getActiveSession, queueToast } from '../lib/supabase.js';
 
         const photoUpload = document.getElementById("photoUpload");
         const uploadPlaceholder = document.getElementById("uploadPlaceholder");
         const photoPreview = document.getElementById("photoPreview");
         const previewImage = document.getElementById("previewImage");
         const photoInput = document.getElementById("photoInput");
-        let selectedFile = null;   // the photo to upload (from click or drag & drop)
+        let selectedFile = null;
 
-        // Make sure someone is logged in before they fill in the form
         const userPromise = requireStudent();
 
-        // Click to upload
         uploadPlaceholder.addEventListener("click", () => photoInput.click());
 
-        // Drag and drop
         photoUpload.addEventListener("dragover", (e) => {
             e.preventDefault();
             photoUpload.classList.add("drag-over");
@@ -131,7 +131,6 @@ import NotificationBell from '../components/NotificationBell.astro';
             photoPreview.style.display = "none";
         }
 
-        // Uploads the photo to the "concern-photos" storage bucket and returns its public URL
         async function uploadPhoto(userId, file) {
             const ext = file.name.split(".").pop() || "jpg";
             const path = `${userId}/${Date.now()}.${ext}`;
@@ -142,6 +141,9 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         async function screenPhoto(file) {
+            const session = await getActiveSession();
+            if (!session?.access_token) throw new Error('Your session expired. Please sign in again.');
+
             const base64 = await new Promise((resolve, reject) => {
                 const reader = new FileReader();
                 reader.onload = () => resolve(String(reader.result).split(',')[1]);
@@ -149,13 +151,13 @@ import NotificationBell from '../components/NotificationBell.astro';
                 reader.readAsDataURL(file);
             });
             const { data, error } = await supabase.functions.invoke('screen-image', {
+                headers: { Authorization: `Bearer ${session.access_token}` },
                 body: { mimeType: file.type, data: base64 }
             });
             if (error || data?.error) throw new Error(data?.error || error.message);
             if (!data?.safe) throw new Error('This photo may not be appropriate for the school portal. Please choose another image.');
         }
 
-        // Form submission
         document.getElementById("concernForm").addEventListener("submit", async function(e) {
             e.preventDefault();
 
@@ -185,16 +187,16 @@ import NotificationBell from '../components/NotificationBell.astro';
                     photoUrl = await uploadPhoto(user.id, selectedFile);
                 }
 
-                const { data: concern, error } = await supabase
-                    .from("concerns")
-                    .insert({ submission_type: 'concern', category, subject, details, photo_url: photoUrl })
-                    .select()
-                    .single();
+                const [{ data: concern, error }, { data: profile }] = await Promise.all([
+                    supabase
+                        .from("concerns")
+                        .insert({ submission_type: 'concern', category, subject, details, photo_url: photoUrl })
+                        .select()
+                        .single(),
+                    supabase.from("profiles").select("student_id, name").eq("id", user.id).single()
+                ]);
                 if (error) throw error;
 
-                // Tell the admins
-                const { data: profile } = await supabase
-                    .from("profiles").select("student_id, name").eq("id", user.id).single();
                 await sendNotification({
                     concernId: concern.id,
                     type: "new_concern",
@@ -202,8 +204,9 @@ import NotificationBell from '../components/NotificationBell.astro';
                     message: `${profile?.name || "A student"} (${profile?.student_id || user.email}) submitted: "${subject}" (${category})`
                 });
 
+                queueToast("Concern submitted successfully!", 'success');
                 window.showToast("Concern submitted successfully!", 'success');
-                window.setTimeout(() => { window.location.href = "/student-dashboard"; }, 900);
+                window.location.href = "/student-dashboard";
             } catch (err) {
                 console.error(err);
                 window.showToast("Could not submit your concern: " + err.message, 'error');
@@ -219,13 +222,14 @@ import NotificationBell from '../components/NotificationBell.astro';
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            padding: 24px 30px;
+            padding: 20px 30px;
             background: white;
             border-bottom: 1px solid #e2e8f0;
         }
+        .topbar-left { min-width: 0; }
         .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
         .topbar p { color: #64748b; }
-        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
         .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
 
         .form-container {
@@ -233,7 +237,14 @@ import NotificationBell from '../components/NotificationBell.astro';
             margin: 30px auto;
             padding: 0 30px 50px;
         }
-        .form-group { margin-bottom: 24px; }
+        .form-container form {
+            background: white;
+            padding: 28px;
+            border-radius: 16px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, .05);
+        }
+        .form-group { margin-bottom: 22px; }
         .form-group label { display: block; margin-bottom: 8px; font-weight: 500; color: #334155; font-size: 14px; }
         .form-group input, .form-group select, .form-group textarea {
             width: 100%;
@@ -252,20 +263,20 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
         .form-group textarea { resize: vertical; min-height: 120px; }
 
-        .photo-upload { position: relative; border: 2px dashed #cbd5e1; border-radius: 12px; transition: all 0.2s; }
+        .photo-upload { position: relative; border: 2px dashed #cbd5e1; border-radius: 12px; transition: all 0.2s; cursor: pointer; }
         .photo-upload.drag-over { border-color: #0057D9; background: #eff6ff; }
-        .upload-placeholder { display: flex; flex-direction: column; align-items: center; padding: 40px 20px; text-align: center; }
-        .upload-placeholder i { font-size: 40px; color: #94a3b8; margin-bottom: 12px; }
+        .upload-placeholder { display: flex; flex-direction: column; align-items: center; padding: 34px 20px; text-align: center; }
+        .upload-placeholder i { font-size: 38px; color: #94a3b8; margin-bottom: 12px; }
         .upload-placeholder p { color: #475569; font-weight: 500; margin-bottom: 4px; }
         .upload-placeholder span { color: #94a3b8; font-size: 13px; }
-        .photo-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 200px; }
+        .photo-preview { position: relative; display: flex; align-items: center; justify-content: center; min-height: 200px; padding: 12px; }
         .photo-preview img { max-width: 100%; max-height: 300px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        .remove-photo { position: absolute; top: -12px; right: -12px; width: 32px; height: 32px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(239,68,68,0.3); }
+        .remove-photo { position: absolute; top: 8px; right: 8px; width: 32px; height: 32px; border-radius: 50%; background: #ef4444; color: white; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 8px rgba(239,68,68,0.3); }
         .remove-photo:hover { background: #dc2626; }
 
         .submit-btn {
             width: 100%;
-            padding: 16px;
+            padding: 15px;
             background: #0057D9;
             color: white;
             border: none;
@@ -281,11 +292,13 @@ import NotificationBell from '../components/NotificationBell.astro';
             transition: background 0.2s, transform 0.1s;
         }
         .submit-btn:hover { background: #003FA5; }
+        .submit-btn:disabled { opacity: 0.7; cursor: wait; }
         .submit-btn:active { transform: scale(0.98); }
 
         @media(max-width: 900px) {
-            .form-container { padding: 0 20px 40px; }
-            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .form-container { padding: 0 16px 40px; margin-top: 20px; }
+            .form-container form { padding: 20px; }
+            .topbar { padding: 16px 20px; flex-direction: row; align-items: flex-start; gap: 12px; }
         }
     </style>
 </Layout>

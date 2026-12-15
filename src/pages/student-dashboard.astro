@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
+import StudentSettingsButton from '../components/StudentSettingsButton.astro';
 ---
 
 <Layout title="Student Dashboard" description="SYSTIM Student Dashboard">
@@ -9,7 +10,8 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <div class="main-content">
         <div class="topbar">
-            <div>
+            <div class="topbar-left">
+                <StudentSettingsButton />
                 <h1>Welcome Back, Student</h1>
                 <p>SySTIm Student Dashboard</p>
             </div>
@@ -24,7 +26,7 @@ import NotificationBell from '../components/NotificationBell.astro';
             <div class="card blue">
                 <i class="fas fa-file-circle-exclamation"></i>
                 <h2 id="totalCount">0</h2>
-                <p>Total Concerns</p>
+                <p>Total Submissions</p>
             </div>
             <div class="card orange">
                 <i class="fas fa-hourglass-half"></i>
@@ -45,11 +47,12 @@ import NotificationBell from '../components/NotificationBell.astro';
 
         <!-- RECENT CONCERNS -->
         <div class="table-container">
-            <div class="section-title">Recent Concerns</div>
+            <div class="section-title">Recent Submissions</div>
             <table>
                 <thead>
                     <tr>
-                        <th>Concern ID</th>
+                        <th>ID</th>
+                        <th>Type</th>
                         <th>Subject</th>
                         <th>Date Submitted</th>
                         <th>Status</th>
@@ -71,10 +74,9 @@ import NotificationBell from '../components/NotificationBell.astro';
             const user = await requireStudent();
             if (!user) return;
 
-            // Students only receive their own concerns (Row Level Security)
-            let concerns = await fetchConcerns();
+            const concerns = await fetchConcerns();
             allConcerns = concerns;
-            let table = document.getElementById("concernList");
+            const table = document.getElementById("concernList");
             table.innerHTML = "";
 
             let pending = 0, review = 0, resolved = 0;
@@ -89,13 +91,25 @@ import NotificationBell from '../components/NotificationBell.astro';
                 else if (concern.status === "In Review") statusClass = "review";
                 else if (concern.status === "Resolved") statusClass = "resolved";
 
-                let row = document.createElement("tr");
-                let values = ["#" + concern.id, concern.subject, concern.date, concern.status];
+                const isSuggestion = concern.submissionType === 'suggestion';
+                const row = document.createElement("tr");
+                const values = [
+                    "#" + concern.id,
+                    isSuggestion ? "Suggestion" : "Concern",
+                    concern.subject.replace(/^\[Suggestion\]\s*/, ''),
+                    concern.date,
+                    concern.status
+                ];
 
                 values.forEach(function(value, index) {
-                    let cell = document.createElement("td");
-                    if (index === 3) {
-                        let badge = document.createElement("span");
+                    const cell = document.createElement("td");
+                    if (index === 1) {
+                        const typePill = document.createElement("span");
+                        typePill.className = "submission-type " + (isSuggestion ? "suggestion" : "concern");
+                        typePill.textContent = value;
+                        cell.appendChild(typePill);
+                    } else if (index === 4) {
+                        const badge = document.createElement("span");
                         badge.className = "status " + statusClass;
                         badge.textContent = value;
                         cell.appendChild(badge);
@@ -105,12 +119,10 @@ import NotificationBell from '../components/NotificationBell.astro';
                     row.appendChild(cell);
                 });
 
-                let actionCell = document.createElement("td");
-                let button = document.createElement("button");
+                const actionCell = document.createElement("td");
+                const button = document.createElement("button");
                 button.textContent = "View";
-                button.addEventListener("click", function() {
-                    viewDetails(concern.id);
-                });
+                button.addEventListener("click", () => viewDetails(concern.id));
                 actionCell.appendChild(button);
                 row.appendChild(actionCell);
 
@@ -124,21 +136,22 @@ import NotificationBell from '../components/NotificationBell.astro';
         }
 
         function viewDetails(id) {
-            let concern = allConcerns.find(item => item.id === id);
+            const concern = allConcerns.find(item => item.id === id);
             if (!concern) return;
             showConcernModal(concern);
         }
 
-        // Reload when a new notification arrives (e.g. admin changed a status)
         onRefresh(loadConcerns);
 
-        // Concern Details Modal
         let concernModal = null, modalClose = null, modalBody = null;
 
         function showConcernModal(concern) {
             concernModal = document.getElementById("concernModal");
             modalClose = document.getElementById("modalClose");
             modalBody = document.getElementById("modalBody");
+            const isSuggestion = concern.submissionType === 'suggestion';
+            document.getElementById("modalTitle").textContent = isSuggestion ? "Suggestion Details" : "Concern Details";
+
             let photoHtml = "";
             if (concern.photo) {
                 photoHtml = `<div class="modal-photo-section"><h3><i class="fas fa-image"></i> Attached Photo</h3><img src="${escapeHtml(concern.photo)}" alt="Concern Photo" class="modal-photo"></div>`;
@@ -150,9 +163,10 @@ import NotificationBell from '../components/NotificationBell.astro';
 
             modalBody.innerHTML = `
                 <div class="modal-detail">
-                    <div class="modal-detail-row"><span class="modal-detail-label">Concern ID</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">${isSuggestion ? 'Suggestion ID' : 'Concern ID'}</span><span class="modal-detail-value">#${concern.id}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Type</span><span class="modal-detail-value"><span class="submission-type ${isSuggestion ? 'suggestion' : 'concern'}">${isSuggestion ? 'Suggestion' : 'Concern'}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Category</span><span class="modal-detail-value">${escapeHtml(concern.category)}</span></div>
-                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject)}</span></div>
+                    <div class="modal-detail-row"><span class="modal-detail-label">Subject</span><span class="modal-detail-value">${escapeHtml(concern.subject.replace(/^\[Suggestion\]\s*/, ''))}</span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Status</span><span class="modal-detail-value"><span class="status ${statusClass}">${concern.status}</span></span></div>
                     <div class="modal-detail-row"><span class="modal-detail-label">Date Submitted</span><span class="modal-detail-value">${concern.date}</span></div>
                     <div class="modal-detail-row full-width"><span class="modal-detail-label">Details</span><div class="modal-detail-value modal-details-text">${escapeHtml(concern.details)}</div></div>
@@ -187,7 +201,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     <div class="modal-overlay" id="concernModal">
         <div class="modal-container">
             <div class="modal-header">
-                <h2>Concern Details</h2>
+                <h2 id="modalTitle">Submission Details</h2>
                 <button class="modal-close" id="modalClose">&times;</button>
             </div>
             <div class="modal-body" id="modalBody"></div>
@@ -199,60 +213,60 @@ import NotificationBell from '../components/NotificationBell.astro';
             display: flex;
             justify-content: space-between;
             align-items: flex-start;
-            padding: 24px 30px;
+            padding: 20px 30px;
             background: white;
             border-bottom: 1px solid #e2e8f0;
         }
+        .topbar-left { min-width: 0; }
         .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
         .topbar p { color: #64748b; }
-        .top-icons { display: flex; align-items: center; gap: 16px; }
+        .top-icons { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
         .top-icons img { width: 40px; height: 40px; border-radius: 50%; cursor: pointer; }
 
         .cards {
             display: grid;
             grid-template-columns: repeat(4, 1fr);
-            gap: 20px;
-            padding: 30px;
+            gap: 18px;
+            padding: 26px 30px;
         }
         .card {
             background: white;
-            padding: 24px;
+            padding: 22px;
             border-radius: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,.12);
             text-align: center;
             position: relative;
             overflow: hidden;
         }
-        .card i { font-size: 28px; margin-bottom: 12px; }
+        .card i { font-size: 28px; margin-bottom: 10px; }
         .card h2 { font-size: 28px; font-weight: 700; margin-bottom: 4px; }
-        .card p { color: #FFFF; font-size: 14px; }
+        .card p { color: #ffffff; font-size: 14px; white-space: nowrap; }
         .card.blue { background: linear-gradient(135deg, #0066ff, #4d94ff); color: white; }
         .card.orange { background: linear-gradient(135deg, #ff9800, #ffb74d); color: white; }
         .card.purple { background: linear-gradient(135deg, #7b1fa2, #ab47bc); color: white; }
         .card.green { background: linear-gradient(135deg, #2e7d32, #66bb6a); color: white; }
-        .card.blue i, .card.orange i, .card.purple i, .card.green i { color: white; }
 
         .table-container {
             background: white;
             margin: 0 30px 30px;
-            padding: 25px;
+            padding: 24px;
             border-radius: 16px;
             box-shadow: 0 10px 25px rgba(0,0,0,.08);
             overflow-x: auto;
         }
-        .section-title { color: #0057D9; font-size: 18px; font-weight: 600; margin-bottom: 20px; }
+        .section-title { color: #0057D9; font-size: 18px; font-weight: 600; margin-bottom: 16px; }
         table { width: 100%; border-collapse: collapse; }
-        th { padding: 14px; text-align: left; color: #64748b; font-weight: 600; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; }
-        td { padding: 14px; border-bottom: 1px solid #f1f5fb; }
+        th { padding: 12px 14px; text-align: left; color: #64748b; font-weight: 600; font-size: 13px; background: #f4f6fc; border-bottom: 2px solid #e2e8f0; white-space: nowrap; }
+        td { padding: 12px 14px; border-bottom: 1px solid #f1f5fb; font-size: 14px; vertical-align: middle; }
+        td:first-child, td:nth-child(4) { white-space: nowrap; }
         tr:hover { background: #f8fafc; }
-        .status { padding: 6px 12px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .status { display: inline-block; padding: 5px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
         .status.pending { background: #ff9800; color: white; }
         .status.review { background: #2196f3; color: white; }
         .status.resolved { background: #4caf50; color: white; }
-        button { background: #0057D9; color: white; border: none; padding: 8px 16px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; }
-        button:hover { background: #003FA5; }
+        .table-container td button { background: #0057D9; color: white; border: none; padding: 7px 14px; border-radius: 8px; cursor: pointer; font-family: 'Poppins', sans-serif; font-size: 13px; white-space: nowrap; }
+        .table-container td button:hover { background: #003FA5; }
 
-        /* Modal Styles */
         .modal-overlay {
             position: fixed; top: 0; left: 0; right: 0; bottom: 0;
             background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center;
@@ -276,15 +290,11 @@ import NotificationBell from '../components/NotificationBell.astro';
         .modal-photo-section { margin-top: 16px; padding-top: 16px; border-top: 1px solid #e2e8f0; }
         .modal-photo-section h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; color: #334155; }
         .modal-photo { max-width: 100%; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
-        .status { display: inline-block; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
-        .status.pending { background: #ff9800; color: white; }
-        .status.review { background: #2196f3; color: white; }
-        .status.resolved { background: #4caf50; color: white; }
 
         @media(max-width: 900px) {
             .cards { grid-template-columns: repeat(2, 1fr); padding: 20px; }
             .table-container { margin: 0 20px 20px; padding: 16px; }
-            .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; }
+            .topbar { padding: 16px 20px; flex-direction: row; gap: 12px; }
         }
         @media(max-width: 600px) {
             .cards { grid-template-columns: 1fr; }

@@ -2,6 +2,7 @@
 import Layout from '../components/Layout.astro';
 import StudentSidebar from '../components/StudentSidebar.astro';
 import NotificationBell from '../components/NotificationBell.astro';
+import StudentSettingsButton from '../components/StudentSettingsButton.astro';
 ---
 
 <Layout title="Suggestions" description="Share suggestions to improve our school">
@@ -9,7 +10,8 @@ import NotificationBell from '../components/NotificationBell.astro';
 
     <main class="main-content">
         <header class="topbar">
-            <div>
+            <div class="topbar-left">
+                <StudentSettingsButton />
                 <h1>Suggestions</h1>
                 <p>Share an idea to make our school better.</p>
             </div>
@@ -58,7 +60,7 @@ import NotificationBell from '../components/NotificationBell.astro';
 </Layout>
 
 <script>
-    import { supabase, requireStudent, sendNotification, screenText } from '../lib/supabase.js';
+    import { supabase, requireStudent, sendNotification, screenText, queueToast } from '../lib/supabase.js';
 
     const form = document.getElementById('suggestionForm');
     const submitButton = document.getElementById('submitButton');
@@ -85,15 +87,17 @@ import NotificationBell from '../components/NotificationBell.astro';
                 { label: 'suggestion title', text: subject },
                 { label: 'suggestion details', text: details }
             ]);
-            const { data: suggestion, error } = await supabase.from('concerns').insert({
-                submission_type: 'suggestion',
-                category,
-                subject,
-                details
-            }).select().single();
+            const [{ data: suggestion, error }, { data: profile }] = await Promise.all([
+                supabase.from('concerns').insert({
+                    submission_type: 'suggestion',
+                    category,
+                    subject,
+                    details
+                }).select().single(),
+                supabase.from('profiles').select('name, student_id').eq('id', user.id).single()
+            ]);
             if (error) throw error;
 
-            const { data: profile } = await supabase.from('profiles').select('name, student_id').eq('id', user.id).single();
             await sendNotification({
                 concernId: suggestion.id,
                 type: 'new_suggestion',
@@ -102,32 +106,31 @@ import NotificationBell from '../components/NotificationBell.astro';
             });
 
             form.reset();
-            formMessage.textContent = 'Thanks! Your suggestion has been submitted.';
-            formMessage.classList.add('success');
+            queueToast('Suggestion submitted successfully!', 'success');
             window.showToast('Suggestion submitted successfully!', 'success');
-            window.setTimeout(() => { window.location.href = '/student-dashboard'; }, 900);
+            window.location.href = '/student-dashboard';
         } catch (error) {
             console.error(error);
             formMessage.textContent = error.message || 'Could not submit your suggestion. Please try again.';
             formMessage.classList.remove('success');
-        } finally {
             submitButton.disabled = false;
         }
     });
 </script>
 
 <style>
-    .topbar { display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 30px; background: white; border-bottom: 1px solid #e2e8f0; }
+    .topbar { display: flex; justify-content: space-between; align-items: flex-start; padding: 20px 30px; background: white; border-bottom: 1px solid #e2e8f0; }
+    .topbar-left { min-width: 0; }
     .topbar h1 { color: #0057D9; font-size: 28px; margin-bottom: 4px; }
     .topbar p { color: #64748b; }
-    .top-icons { display: flex; align-items: center; gap: 16px; }
+    .top-icons { display: flex; align-items: center; gap: 16px; flex-shrink: 0; }
     .top-icons img { width: 40px; height: 40px; border-radius: 50%; }
     .suggestion-layout { display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 24px; max-width: 1100px; margin: 32px auto; padding: 0 30px 40px; align-items: start; }
     .suggestion-sidebar, .suggestion-card { background: white; border: 1px solid #e2e8f0; border-radius: 14px; box-shadow: 0 8px 24px rgba(15, 23, 42, .04); }
     .suggestion-sidebar { padding: 24px 18px; }
     .suggestion-sidebar h2, .suggestion-card h2 { color: #0f172a; font-size: 19px; }
     .suggestion-sidebar > p, .card-description { color: #64748b; font-size: 14px; line-height: 1.6; margin: 8px 0 20px; }
-    .sidebar-link { display: flex; gap: 11px; align-items: center; padding: 12px; margin: 4px 0; color: #475569; text-decoration: none; border-radius: 9px; font-size: 14px; }
+    .sidebar-link { display: flex; gap: 11px; align-items: center; padding: 12px; margin: 4px 0; color: #475569; text-decoration: none; border-radius: 9px; font-size: 14px; white-space: nowrap; }
     .sidebar-link.active, .sidebar-link:hover { color: #0057D9; background: #eff6ff; }
     .privacy-note { display: flex; gap: 10px; align-items: flex-start; margin-top: 28px; padding: 13px; color: #64748b; background: #f8fafc; border-radius: 9px; font-size: 12px; line-height: 1.5; }
     .privacy-note i { color: #0057D9; margin-top: 2px; }
@@ -142,7 +145,7 @@ import NotificationBell from '../components/NotificationBell.astro';
     .suggestion-card button:disabled { opacity: .65; cursor: wait; }
     .form-message { min-height: 20px; color: #b91c1c; font-size: 14px; }
     .form-message.success { color: #15803d; }
-    @media (max-width: 900px) { .suggestion-layout { grid-template-columns: 1fr; margin-top: 20px; padding: 0 20px 32px; } .topbar { padding: 16px 20px; flex-direction: column; gap: 16px; } .suggestion-sidebar { padding: 18px; } }
+    @media (max-width: 900px) { .suggestion-layout { grid-template-columns: 1fr; margin-top: 20px; padding: 0 20px 32px; } .topbar { padding: 16px 20px; flex-direction: row; gap: 12px; } .suggestion-sidebar { padding: 18px; } }
     @media (max-width: 600px) {
         .suggestion-layout { gap: 14px; margin-top: 14px; padding: 0 14px 24px; }
         .suggestion-sidebar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 16px; }

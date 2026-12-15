@@ -39,6 +39,44 @@ function emailCopy(action: string) {
     return copy[action] || { subject: 'SYSTIM account verification', heading: 'Verify your account', description: 'Use the secure link below to continue with your SYSTIM account.', button: 'Continue' };
 }
 
+function isLocalUrl(rawUrl: string | undefined) {
+    if (!rawUrl) return true;
+    try {
+        const hostname = new URL(rawUrl).hostname.toLowerCase();
+        return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0';
+    } catch {
+        return true;
+    }
+}
+
+function resolveRedirectTo(action: string, rawRedirect?: string, rawSiteUrl?: string) {
+    const defaultPath = action === 'recovery' ? '/reset-password' : '/student-login';
+    const configuredSite = (Deno.env.get('SITE_URL') || Deno.env.get('PUBLIC_SITE_URL') || '').trim();
+
+    if (rawRedirect && !isLocalUrl(rawRedirect)) {
+        return rawRedirect;
+    }
+
+    if (configuredSite && !isLocalUrl(configuredSite)) {
+        try {
+            const targetPath = rawRedirect ? new URL(rawRedirect).pathname : defaultPath;
+            return new URL(targetPath || defaultPath, configuredSite).toString();
+        } catch {
+            return new URL(defaultPath, configuredSite).toString();
+        }
+    }
+
+    if (rawRedirect) return rawRedirect;
+    if (rawSiteUrl) {
+        try {
+            return new URL(defaultPath, rawSiteUrl).toString();
+        } catch {
+            // ignore malformed fallback
+        }
+    }
+    return undefined;
+}
+
 function verificationUrl(tokenHash: string, action: string, redirectTo?: string) {
     const supabaseUrl = Deno.env.get('SUPABASE_URL');
     if (!supabaseUrl) throw new Error('SUPABASE_URL is missing from the function environment.');
@@ -95,17 +133,16 @@ Deno.serve(async request => {
         const { user, email_data: emailData } = event;
         const action = emailData.email_action_type;
         const eventId = request.headers.get('webhook-id') || crypto.randomUUID();
+        const redirectTo = resolveRedirectTo(action, emailData.redirect_to, emailData.site_url);
 
         if (emailData.token && emailData.token_hash_new && user.email) {
-            await sendEmail(user.email, action, emailData.token_hash_new, emailData.redirect_to, `${eventId}-current`);
+            await sendEmail(user.email, action, emailData.token_hash_new, redirectTo, `${eventId}-current`);
         }
         if (emailData.token_new && emailData.token_hash && user.new_email) {
-            await sendEmail(user.new_email, action, emailData.token_hash, emailData.redirect_to, `${eventId}-new`);
+            await sendEmail(user.new_email, action, emailData.token_hash, redirectTo, `${eventId}-new`);
         }
         if (emailData.token_hash && user.email && !(emailData.token && emailData.token_hash_new) && !(emailData.token_new && user.new_email)) {
-            const tokenHash = emailData.token_hash;
-            if (!tokenHash) throw new Error('Email action is missing a verification token.');
-            await sendEmail(user.email, action, tokenHash, emailData.redirect_to, eventId);
+            await sendEmail(user.email, action, emailData.token_hash, redirectTo, eventId);
         }
 
         return Response.json({});

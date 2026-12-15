@@ -1,0 +1,196 @@
+---
+// Compact top-left settings button with On/Off dark mode switch for student pages
+---
+
+<div class="top-settings-wrap" id="topSettingsWrap">
+    <button
+        type="button"
+        class="top-settings-btn"
+        id="topSettingsBtn"
+        aria-haspopup="true"
+        aria-expanded="false"
+        aria-controls="topSettingsPopover"
+    >
+        <i class="fas fa-gear" aria-hidden="true"></i>
+        <span>Settings</span>
+    </button>
+
+    <div class="top-settings-popover" id="topSettingsPopover" hidden>
+        <div class="top-settings-row">
+            <div>
+                <div class="top-settings-title">Dark Mode</div>
+                <div class="top-settings-sub">Reduce screen glare</div>
+            </div>
+            <button
+                type="button"
+                id="topDarkModeSwitch"
+                class="top-dark-switch"
+                role="switch"
+                aria-checked="false"
+                aria-label="Toggle dark mode"
+            >
+                <span class="top-switch-track"><span class="top-switch-thumb"></span></span>
+                <span class="top-switch-label" id="topDarkModeState">Off</span>
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // @ts-nocheck
+    const wrap = document.getElementById('topSettingsWrap');
+    const btn = document.getElementById('topSettingsBtn');
+    const popover = document.getElementById('topSettingsPopover');
+    const toggle = document.getElementById('topDarkModeSwitch');
+    const stateEl = document.getElementById('topDarkModeState');
+
+    function syncSwitchUI(enabled) {
+        toggle.setAttribute('aria-checked', String(enabled));
+        stateEl.textContent = enabled ? 'On' : 'Off';
+    }
+
+    function applyTheme(enabled) {
+        document.documentElement.dataset.studentTheme = enabled ? 'dark' : 'light';
+        syncSwitchUI(enabled);
+        try {
+            localStorage.setItem('systim-student-dark-mode', enabled ? 'on' : 'off');
+        } catch {}
+        window.dispatchEvent(new CustomEvent('systim:theme-change', { detail: { enabled } }));
+    }
+
+    try {
+        syncSwitchUI(localStorage.getItem('systim-student-dark-mode') === 'on');
+    } catch {
+        syncSwitchUI(document.documentElement.dataset.studentTheme === 'dark');
+    }
+
+    window.addEventListener('systim:theme-change', (event) => {
+        syncSwitchUI(Boolean(event.detail?.enabled));
+    });
+
+    btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const isOpen = popover.hidden;
+        popover.hidden = !isOpen;
+        btn.setAttribute('aria-expanded', String(isOpen));
+    });
+
+    toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const next = toggle.getAttribute('aria-checked') !== 'true';
+        applyTheme(next);
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!wrap.contains(e.target)) {
+            popover.hidden = true;
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !popover.hidden) {
+            popover.hidden = true;
+            btn.setAttribute('aria-expanded', 'false');
+        }
+    });
+</script>
+
+<style is:global>
+    .top-settings-wrap {
+        position: relative;
+        display: inline-block;
+        margin-bottom: 10px;
+    }
+    .top-settings-btn {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        min-height: 34px;
+        padding: 6px 12px;
+        border: 1px solid #dbe3ed;
+        border-radius: 999px;
+        background: #f8fafc;
+        color: #1e3a8a;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        transition: background .18s, border-color .18s;
+    }
+    .top-settings-btn:hover {
+        background: #eaf1ff;
+        border-color: #bfd4ff;
+    }
+    .top-settings-popover {
+        position: absolute;
+        top: calc(100% + 8px);
+        left: 0;
+        z-index: 90;
+        width: 240px;
+        padding: 14px;
+        border: 1px solid #dbe3ed;
+        border-radius: 14px;
+        background: #fff;
+        box-shadow: 0 16px 36px rgba(15, 23, 42, .14);
+    }
+    .top-settings-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+    }
+    .top-settings-title {
+        font-size: 13px;
+        font-weight: 600;
+        color: #0f172a;
+    }
+    .top-settings-sub {
+        font-size: 11px;
+        color: #64748b;
+    }
+    html[data-student-theme="dark"] .top-settings-title { color: #edf4ff; }
+    html[data-student-theme="dark"] .top-settings-sub { color: #94a3b8; }
+    .top-dark-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 4px 6px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        color: inherit;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+    }
+    .top-switch-track {
+        display: inline-flex;
+        align-items: center;
+        width: 38px;
+        height: 22px;
+        padding: 2px;
+        border-radius: 999px;
+        background: #cbd5e1;
+        transition: background .2s ease;
+    }
+    .top-switch-thumb {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, .2);
+        transition: transform .2s ease;
+    }
+    .top-dark-switch[aria-checked="true"] .top-switch-track {
+        background: #0057D9;
+    }
+    .top-dark-switch[aria-checked="true"] .top-switch-thumb {
+        transform: translateX(16px);
+    }
+    .top-switch-label {
+        min-width: 24px;
+        text-align: left;
+    }
+</style>

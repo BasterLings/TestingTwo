@@ -8,48 +8,51 @@
     <div class="logo">
         <img src="/image.png" alt="SYSTIM Logo">
         <h2>SYSTIM</h2>
+        <div class="student-theme-control">
+            <span>Dark mode</span>
+            <button id="studentThemeToggle" class="student-theme-toggle" type="button" role="switch" aria-checked="false" aria-label="Dark mode">
+                <span class="theme-switch-track"><span class="theme-switch-thumb"></span></span>
+                <span id="studentThemeState">Off</span>
+            </button>
+        </div>
     </div>
 
     <ul>
         <li class="nav-item" data-page="student-dashboard">
             <a href="/student-dashboard">
                 <i class="fas fa-house"></i>
-                Dashboard
+                <span>Dashboard</span>
             </a>
         </li>
         <li class="nav-item" data-page="submit-concern">
             <a href="/submit-concern">
                 <i class="fas fa-pen-to-square"></i>
-                Submit Concern
+                <span>Submit Concern</span>
             </a>
         </li>
         <li class="nav-item" data-page="suggestions">
             <a href="/suggestions">
                 <i class="fas fa-lightbulb"></i>
-                Suggestions
+                <span>Suggestions</span>
             </a>
         </li>
         <li class="nav-item" data-page="track-status">
             <a href="/track-status">
                 <i class="fas fa-magnifying-glass"></i>
-                Track Status
+                <span>Track Status</span>
             </a>
         </li>
         <li class="nav-item" data-page="history">
             <a href="/history">
                 <i class="fas fa-clock-rotate-left"></i>
-                History
+                <span>History</span>
             </a>
         </li>
         <li class="nav-item" data-page="profile">
             <a href="/profile">
                 <i class="fas fa-user"></i>
-                Profile
+                <span>Profile</span>
             </a>
-        </li>
-        <li class="nav-item logout-btn" onclick="logout()">
-            <i class="fas fa-right-from-bracket"></i>
-            Logout
         </li>
     </ul>
 </nav>
@@ -72,15 +75,16 @@
 
     .logo {
         text-align: center;
-        padding: 25px;
+        padding: 22px 20px 18px;
     }
 
     .logo img {
-        width: 90px;
+        width: 82px;
+        height: 82px;
         background: white;
         border-radius: 50%;
-        border-radius: 60px;
         padding: 5px;
+        object-fit: contain;
     }
 
     .logo h2 {
@@ -89,27 +93,35 @@
         font-weight: 700;
     }
 
+    .student-theme-control { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; padding: 10px 12px; border: 1px solid rgba(255,255,255,.18); border-radius: 13px; background: rgba(255,255,255,.08); color: rgba(255,255,255,.92); font-size: 12px; white-space: nowrap; }
+    .student-theme-toggle { display: inline-flex; align-items: center; gap: 8px; padding: 0; border: 0; color: white; background: transparent; font: 600 11px 'Poppins', sans-serif; cursor: pointer; white-space: nowrap; }
+    .theme-switch-track { display: inline-flex; align-items: center; width: 36px; height: 20px; padding: 2px; border-radius: 999px; background: rgba(255,255,255,.3); transition: background .2s ease; }
+    .theme-switch-thumb { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.18); transition: transform .2s ease; }
+    .student-theme-toggle[aria-checked="true"] .theme-switch-track { background: #7dd3fc; }
+    .student-theme-toggle[aria-checked="true"] .theme-switch-thumb { transform: translateX(16px); background: #123d86; }
+
     .sidebar ul {
         list-style: none;
-        padding: 0 20px 20px;
+        padding: 6px 16px 20px;
         flex: 1;
     }
 
     .sidebar li {
-        padding: 14px 14px;
-        cursor: pointer;
-        transition: background .2s, color .2s, transform .2s;
-        font-size: 14px;
         margin: 4px 0;
         border-radius: 11px;
+        transition: background .2s, color .2s, transform .2s;
     }
 
     .sidebar a {
         display: flex;
         align-items: center;
-        gap: 13px;
+        gap: 12px;
+        padding: 12px 14px;
         text-decoration: none;
         color: inherit;
+        font-size: 14px;
+        font-weight: 500;
+        white-space: nowrap;
         width: 100%;
     }
 
@@ -121,8 +133,10 @@
     }
 
     .sidebar i {
-        margin-right: 12px;
-        font-size: 16px;
+        width: 20px;
+        text-align: center;
+        font-size: 15px;
+        flex-shrink: 0;
     }
 
     .main-content {
@@ -166,31 +180,12 @@
 
 <script>
     // @ts-nocheck
-    import { supabase } from '../lib/supabase.js';
-
-    // Set active nav item based on current page
-    const currentPath = window.location.pathname;
+    const currentPath = window.location.pathname.replace(/\/$/, '');
     const navItems = document.querySelectorAll('.nav-item[data-page]');
 
     navItems.forEach(item => {
         const page = item.dataset.page;
-        let isActive = false;
-
-        if (page === 'student-dashboard' && (currentPath === '/student-dashboard/' || currentPath === '/student-dashboard')) {
-            isActive = true;
-        } else if (page === 'submit-concern' && (currentPath === '/submit-concern/' || currentPath === '/submit-concern')) {
-            isActive = true;
-        } else if (page === 'suggestions' && (currentPath === '/suggestions/' || currentPath === '/suggestions')) {
-            isActive = true;
-        } else if (page === 'track-status' && (currentPath === '/track-status/' || currentPath === '/track-status')) {
-            isActive = true;
-        } else if (page === 'history' && (currentPath === '/history/' || currentPath === '/history')) {
-            isActive = true;
-        } else if (page === 'profile' && (currentPath === '/profile/' || currentPath === '/profile')) {
-            isActive = true;
-        }
-
-        if (isActive) {
+        if (currentPath === `/${page}`) {
             item.classList.add('active');
         }
     });
@@ -198,6 +193,32 @@
     const sidebar = document.querySelector('.sidebar');
     const menuToggle = document.querySelector('.mobile-menu-toggle');
     const backdrop = document.querySelector('.sidebar-backdrop');
+    const themeToggle = document.getElementById('studentThemeToggle');
+    const themeState = document.getElementById('studentThemeState');
+
+    const syncSidebarThemeUI = (enabled) => {
+        document.documentElement.dataset.studentTheme = enabled ? 'dark' : 'light';
+        themeToggle.setAttribute('aria-checked', String(enabled));
+        themeState.textContent = enabled ? 'On' : 'Off';
+    };
+
+    try {
+        syncSidebarThemeUI(localStorage.getItem('systim-student-dark-mode') === 'on');
+    } catch {
+        syncSidebarThemeUI(false);
+    }
+
+    window.addEventListener('systim:theme-change', (event) => {
+        syncSidebarThemeUI(Boolean(event.detail?.enabled));
+    });
+
+    themeToggle.addEventListener('click', () => {
+        const enabled = themeToggle.getAttribute('aria-checked') !== 'true';
+        syncSidebarThemeUI(enabled);
+        try { localStorage.setItem('systim-student-dark-mode', enabled ? 'on' : 'off'); } catch {}
+        window.dispatchEvent(new CustomEvent('systim:theme-change', { detail: { enabled } }));
+    });
+
     const closeMenu = () => {
         sidebar.classList.remove('open');
         backdrop.classList.remove('show');
@@ -220,11 +241,4 @@
     backdrop.addEventListener('click', closeMenu);
     sidebar.querySelectorAll('a').forEach(link => link.addEventListener('click', closeMenu));
     document.addEventListener('keydown', event => { if (event.key === 'Escape') closeMenu(); });
-
-    // Logout function
-    async function logout() {
-        await supabase.auth.signOut();
-        window.location.href = '/student-login';
-    }
-    window.logout = logout;
 </script>

@@ -17,16 +17,23 @@ import Icon from '../components/Icon.astro';
                 <h2>Admin Login</h2>
                 <p>Administrator Portal Access</p>
 
-                <div class="input-group">
-                    <input type="email" id="username" placeholder="Admin Email" required>
-                </div>
+                <form id="adminLoginForm">
+                    <div class="input-group">
+                        <label for="username">Admin email</label>
+                        <input type="email" id="username" placeholder="admin@school.edu" autocomplete="username" required>
+                    </div>
 
-                <div class="input-group password-group">
-                    <input type="password" id="password" placeholder="Password" required>
-                    <button class="toggle-password" type="button" aria-label="Show password" onclick="togglePassword()"><Icon name="eye" class="icon-visible" /><Icon name="eye-off" class="icon-hidden" /></button>
-                </div>
+                    <div class="input-group password-group">
+                        <label for="password">Password</label>
+                        <input type="password" id="password" placeholder="Enter your password" autocomplete="current-password" required>
+                        <button class="toggle-password" type="button" aria-label="Show password">
+                            <Icon name="eye" class="icon-visible" />
+                            <Icon name="eye-off" class="icon-hidden" />
+                        </button>
+                    </div>
 
-                <button class="login-btn" onclick="loginAdmin()">Login</button>
+                    <button class="login-btn" type="submit">Login</button>
+                </form>
 
                 <div class="links">
                     <a href="/">← Back to Home</a>
@@ -37,73 +44,76 @@ import Icon from '../components/Icon.astro';
 
     <script>
         // @ts-nocheck
-        import { supabase } from '../lib/supabase.js';
+        import { supabase, clearAuthCache, queueToast } from '../lib/supabase.js';
+
+        const passwordInput = document.getElementById("password");
+        const toggleBtn = document.querySelector(".toggle-password");
 
         function togglePassword() {
-            const password = document.getElementById("password");
-            const icon = document.querySelector(".toggle-password");
-            if (password.type === "password") {
-                password.type = "text";
-                icon.classList.add('is-visible');
-            } else {
-                password.type = "password";
-                icon.classList.remove('is-visible');
-            }
+            const isVisible = passwordInput.type === "password";
+            passwordInput.type = isVisible ? "text" : "password";
+            toggleBtn.setAttribute('aria-label', isVisible ? 'Hide password' : 'Show password');
+            toggleBtn.classList.toggle('is-visible', isVisible);
         }
 
-        async function loginAdmin() {
-            const email = document.getElementById("username").value.trim().toLowerCase();
-            const password = document.getElementById("password").value;
+        toggleBtn.addEventListener('click', togglePassword);
 
-            if (email === "" || password === "") {
+        document.getElementById('adminLoginForm').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const submitBtn = event.currentTarget.querySelector('button[type="submit"]');
+            const email = document.getElementById("username").value.trim().toLowerCase();
+            const password = passwordInput.value;
+
+            if (!email || !password) {
                 window.showToast("Please enter both email and password.", 'warning');
                 return;
             }
 
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Signing in…';
+            clearAuthCache();
+
             const { data, error } = await supabase.auth.signInWithPassword({ email, password });
             if (error) {
                 window.showToast(error.message || "Invalid admin credentials.", 'error');
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
                 return;
             }
 
-            // Only accounts with role = 'admin' in the profiles table may continue
             const { data: profile, error: profileError } = await supabase
-                .from("profiles").select("role").eq("id", data.user.id).single();
+                .from("profiles").select("role").eq("id", data.user.id).maybeSingle();
 
-            if (profileError) {
+            if (profileError || profile?.role !== "admin") {
                 await supabase.auth.signOut();
-                window.showToast("Could not verify administrator access. Please try again.", 'error');
+                clearAuthCache();
+                window.showToast(
+                    profileError ? "Could not verify administrator access. Please try again." : "This account is not an administrator.",
+                    'error'
+                );
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Login';
                 return;
             }
 
-            if (profile?.role !== "admin") {
-                await supabase.auth.signOut();
-                window.showToast("This account is not an administrator.", 'error');
-                return;
-            }
-
+            queueToast("Signed in as administrator.", 'success');
+            window.showToast("Signed in as administrator.", 'success');
             window.location.href = "/admin-dashboard";
-        }
-
-        window.togglePassword = togglePassword;
-        window.loginAdmin = loginAdmin;
+        });
     </script>
 
     <style is:global>
-        .container {
-            display: flex;
-            min-height: 100vh;
-        }
+        .container { display: flex; min-height: 100vh; }
         .left {
             flex: 1;
-            background: linear-gradient(135deg, #FFD800 40%, #EAB308 70%);
-            color: white;
+            background: linear-gradient(135deg, #facc15 30%, #ca8a04 100%);
+            color: #0f172a;
             padding: 60px;
             display: flex;
             flex-direction: column;
             justify-content: center;
         }
-        .left img { width: 100px; height: 100px; margin-bottom: 20px; border-radius: 60px;}
+        .left img { width: 100px; height: 100px; margin-bottom: 20px; border-radius: 60px; background: white; padding: 4px; }
         .left h1 { font-size: 48px; font-weight: 700; margin-bottom: 16px; }
         .left p { font-size: 18px; opacity: 0.9; line-height: 1.6; }
         .right {
@@ -122,12 +132,13 @@ import Icon from '../components/Icon.astro';
             border-radius: 20px;
             box-shadow: 0 10px 40px rgba(0,0,0,0.08);
         }
-        .login-box h2 { font-size: 28px; font-weight: 700; color: #FFD800; margin-bottom: 4px; }
-        .login-box > p { color: #64748b; margin-bottom: 30px; }
+        .login-box h2 { font-size: 28px; font-weight: 700; color: #b45309; margin-bottom: 4px; }
+        .login-box > p { color: #64748b; margin-bottom: 26px; }
         .input-group { position: relative; margin-bottom: 20px; }
+        .input-group label { display: block; margin-bottom: 6px; font-size: 13px; font-weight: 600; color: #334155; }
         .input-group input {
             width: 100%;
-            padding: 14px 16px;
+            padding: 14px 44px 14px 16px;
             border: 1px solid #e2e8f0;
             border-radius: 10px;
             font-size: 15px;
@@ -142,18 +153,24 @@ import Icon from '../components/Icon.astro';
         .password-group { position: relative; }
         .toggle-password {
             position: absolute;
-            right: 16px;
-            top: 50%;
-            transform: translateY(-50%);
+            right: 12px;
+            bottom: 11px;
+            display: grid;
+            place-items: center;
+            padding: 4px;
+            border: 0;
+            color: #64748b;
+            background: transparent;
             cursor: pointer;
-            font-size: 18px;
-            user-select: none;
         }
+        .toggle-password .icon-hidden { display: none; }
+        .toggle-password.is-visible .icon-visible { display: none; }
+        .toggle-password.is-visible .icon-hidden { display: block; }
         .login-btn {
             width: 100%;
             padding: 14px;
             background: #FFD800;
-            color: white;
+            color: #0f172a;
             border: none;
             border-radius: 10px;
             font-size: 16px;
@@ -163,9 +180,10 @@ import Icon from '../components/Icon.astro';
             transition: background 0.2s;
         }
         .login-btn:hover { background: #EAB308; }
+        .login-btn:disabled { opacity: 0.7; cursor: wait; }
         .links { margin-top: 20px; text-align: center; }
         .links a { color: #64748b; text-decoration: none; font-size: 14px; }
-        .links a:hover { color: #FFD800; }
+        .links a:hover { color: #b45309; }
         @media(max-width: 900px) {
             .left { display: none; }
             .right { padding: 24px; }

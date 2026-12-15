@@ -4,10 +4,10 @@ project_id = "lrgujbasqgzxgvsipyed"
 verify_jwt = false
 
 [functions.admin-account-hold]
-verify_jwt = true
+verify_jwt = false
 
 [functions.screen-image]
-verify_jwt = true
+verify_jwt = false
 
 [functions.screen-text]
 verify_jwt = false
