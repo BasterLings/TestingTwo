@@ -186,30 +186,11 @@
     const sidebar = document.querySelector('.sidebar');
     const menuToggle = document.querySelector('.mobile-menu-toggle');
     const backdrop = document.querySelector('.sidebar-backdrop');
-    const themeToggle = document.getElementById('studentThemeToggle');
-    const themeState = document.getElementById('studentThemeState');
 
-    const syncSidebarThemeUI = (enabled) => {
-        document.documentElement.dataset.studentTheme = enabled ? 'dark' : 'light';
-        themeToggle.setAttribute('aria-checked', String(enabled));
-        themeState.textContent = enabled ? 'On' : 'Off';
-    };
-
-    try {
-        syncSidebarThemeUI(localStorage.getItem('systim-student-dark-mode') === 'on');
-    } catch {
-        syncSidebarThemeUI(false);
-    }
-
+    // Theme is now handled by StudentSettingsButton component.
+    // Listen for theme changes from other components to keep sidebar in sync (if needed).
     window.addEventListener('systim:theme-change', (event) => {
-        syncSidebarThemeUI(Boolean(event.detail?.enabled));
-    });
-
-    themeToggle.addEventListener('click', () => {
-        const enabled = themeToggle.getAttribute('aria-checked') !== 'true';
-        syncSidebarThemeUI(enabled);
-        try { localStorage.setItem('systim-student-dark-mode', enabled ? 'on' : 'off'); } catch {}
-        window.dispatchEvent(new CustomEvent('systim:theme-change', { detail: { enabled } }));
+        // Sidebar doesn't have its own theme toggle anymore, but we could sync styles here if needed
     });
 
     const closeMenu = () => {
