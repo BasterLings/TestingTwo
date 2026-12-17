@@ -157,4 +157,37 @@ import StudentSettingsButton from '../components/StudentSettingsButton.astro';
         .suggestion-card { padding: 20px 16px; }
         .suggestion-card button { justify-self: stretch; justify-content: center; }
     }
+
+    /* Dark mode */
+    html[data-student-theme="dark"] .topbar { background: #111d30; border-color: #26364d; }
+    html[data-student-theme="dark"] .topbar h1 { color: #93c5fd; }
+    html[data-student-theme="dark"] .topbar p { color: #b8c5d8; }
+    html[data-student-theme="dark"] .suggestion-sidebar,
+    html[data-student-theme="dark"] .suggestion-card { background: #111d30; border-color: #26364d; box-shadow: 0 8px 24px rgba(0, 0, 0, .25); }
+    html[data-student-theme="dark"] .suggestion-sidebar h2,
+    html[data-student-theme="dark"] .suggestion-card h2 { color: #edf4ff; }
+    html[data-student-theme="dark"] .suggestion-sidebar > p,
+    html[data-student-theme="dark"] .card-description { color: #b8c5d8; }
+    html[data-student-theme="dark"] .sidebar-link { color: #c6d1e1; }
+    html[data-student-theme="dark"] .sidebar-link.active,
+    html[data-student-theme="dark"] .sidebar-link:hover { color: #93c5fd; background: #1b2b42; }
+    html[data-student-theme="dark"] .privacy-note { color: #b8c5d8; background: #1b2b42; }
+    html[data-student-theme="dark"] .privacy-note i { color: #93c5fd; }
+    html[data-student-theme="dark"] .suggestion-card label { color: #c6d1e1; }
+    html[data-student-theme="dark"] .suggestion-card input,
+    html[data-student-theme="dark"] .suggestion-card select,
+    html[data-student-theme="dark"] .suggestion-card textarea { background: #0b1220; color: #e2e8f0; border-color: #34445c; }
+    html[data-student-theme="dark"] .suggestion-card input::placeholder,
+    html[data-student-theme="dark"] .suggestion-card textarea::placeholder { color: #8292aa; }
+    html[data-student-theme="dark"] .suggestion-card input:focus,
+    html[data-student-theme="dark"] .suggestion-card select:focus,
+    html[data-student-theme="dark"] .suggestion-card textarea:focus { outline-color: rgba(147, 197, 253, .35); border-color: #60a5fa; }
+    html[data-student-theme="dark"] .suggestion-card button { background: #1758c4; }
+    html[data-student-theme="dark"] .suggestion-card button:hover { background: #1e6ef4; }
+    html[data-student-theme="dark"] .form-message { color: #fca5a5; }
+    html[data-student-theme="dark"] .form-message.success { color: #6ee7b7; }
+    @media (max-width: 600px) {
+        html[data-student-theme="dark"] .sidebar-link { border-color: #26364d; background: #1b2b42; }
+        html[data-student-theme="dark"] .sidebar-link.active { border-color: #3b82f6; background: #1e3a5f; }
+    }
 </style>
