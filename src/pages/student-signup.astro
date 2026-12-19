@@ -3,14 +3,14 @@ import Layout from '../components/Layout.astro';
 ---
 
 <Layout title="Student Sign Up" description="Create your SYSTIM student account">
-    <main class="auth-layout">
-        <section class="brand-panel" aria-label="SYSTIM information">
+    <div class="container">
+        <div class="left" aria-label="SYSTIM information">
             <img src="/image.png" alt="SYSTIM logo">
             <p class="eyebrow">Student portal</p>
             <h1>Make your voice part of a better school.</h1>
             <p>Submit concerns, share suggestions, and follow updates from one clear place.</p>
-        </section>
-        <section class="auth-panel">
+        </div>
+        <div class="right">
             <div class="auth-card">
                 <a class="back-link" href="/">← Back to home</a>
                 <p class="eyebrow">Get started</p>
@@ -52,8 +52,8 @@ import Layout from '../components/Layout.astro';
                 </form>
                 <p class="account-link">Already registered? <a href="/student-login">Sign in</a></p>
             </div>
-        </section>
-    </main>
+        </div>
+    </div>
 
     <script>
         // @ts-nocheck
@@ -127,17 +127,35 @@ import Layout from '../components/Layout.astro';
     </script>
 
     <style is:global>
-        .auth-layout { display: grid; grid-template-columns: minmax(300px, .9fr) 1.1fr; min-height: 100vh; }
-        .brand-panel { display: flex; flex-direction: column; justify-content: center; padding: clamp(32px, 7vw, 96px); color: white; background: radial-gradient(circle at 12% 5%, rgba(255,255,255,.17), transparent 32%), linear-gradient(145deg, #075bd8, #123b85 78%); }
-        .brand-panel img { width: 72px; height: 72px; margin-bottom: 32px; padding: 5px; border-radius: 22px; background: white; object-fit: contain; }
-        .brand-panel .eyebrow, .auth-card .eyebrow { margin: 0 0 12px; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-        .brand-panel .eyebrow { color: #bfdbfe; }
-        .brand-panel h1 { max-width: 520px; margin: 0 0 18px; font-size: clamp(34px, 4vw, 54px); line-height: 1.08; letter-spacing: -.04em; }
-        .brand-panel > p:last-child { max-width: 440px; color: rgba(255,255,255,.78); font-size: 16px; line-height: 1.7; }
-        .auth-panel { display: grid; place-items: center; padding: 36px 24px; background: #f5f8ff; }
+        .container { display: flex; min-height: 100vh; }
+        .left {
+            flex: 1;
+            background-image: linear-gradient(135deg, rgba(7, 91, 216, 0.35), rgba(30, 58, 138, 0.64)), url("/Student_login_pic.jpeg");
+            color: white;
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            padding: 60px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .left img { width: 100px; height: 100px; border-radius: 60px; margin-bottom: 20px; }
+        .left .eyebrow { margin: 0 0 12px; color: #bfdbfe; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+        .left h1 { font-size: 48px; font-weight: 700; margin-bottom: 16px; max-width: 520px; line-height: 1.08; letter-spacing: -.04em; }
+        .left p { font-size: 18px; opacity: 0.9; line-height: 1.7; max-width: 440px; }
+        .right {
+            flex: 1;
+            padding: 60px;
+            background: #f5f8ff;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
         .auth-card { width: min(100%, 480px); padding: clamp(26px, 4vw, 42px); border: 1px solid #e1e9f4; border-radius: 24px; background: rgba(255,255,255,.94); box-shadow: 0 24px 70px rgba(20,54,112,.1); }
         .back-link { display: inline-block; margin-bottom: 34px; color: #64748b; font-size: 13px; text-decoration: none; }
         .back-link:hover, .account-link a:hover { color: #003fa5; }
+        .auth-card .eyebrow { margin: 0 0 12px; color: #2563eb; font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
         .auth-card h2 { margin: 0 0 8px; color: #123d86; font-size: 30px; letter-spacing: -.03em; }
         .intro { margin: 0 0 26px; color: #64748b; font-size: 14px; }
         .field { display: grid; gap: 8px; margin-bottom: 18px; }
@@ -152,7 +170,11 @@ import Layout from '../components/Layout.astro';
         .signup-message.success { color: #08765c; }
         .account-link { margin: 22px 0 0; color: #64748b; text-align: center; font-size: 13px; }
         .account-link a { color: #1758c4; font-weight: 700; text-decoration: none; }
-        @media (max-width: 820px) { .auth-layout { grid-template-columns: 1fr; } .brand-panel { padding: 32px 28px 28px; } .brand-panel img { width: 54px; height: 54px; margin-bottom: 18px; border-radius: 16px; } .brand-panel h1 { max-width: 640px; font-size: clamp(30px, 8vw, 42px); } .brand-panel > p:last-child { font-size: 14px; } .auth-panel { padding: 24px 16px 40px; } .back-link { margin-bottom: 24px; } }
+        @media (max-width: 900px) {
+            .left { display: none; }
+            .right { padding: 24px; }
+            .auth-card { padding: 24px; }
+        }
         @media (prefers-reduced-motion: reduce) { .submit-button { transition: none; } }
     </style>
 </Layout>
